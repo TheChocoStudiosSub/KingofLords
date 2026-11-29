@@ -4718,3 +4718,341 @@ Do not hide casualty behavior until after the battle report.
 This pass separates two arena systems, makes Guild Fest attempt/board state explicit, adds the Monster Hunt streak and target-availability loop, distinguishes training speed from batch capacity, and formalizes the casualty rules as a mode × location × capacity policy table.
 
 The reference game contains many special-case rules. KingofLords should not encode these through scattered conditionals. Each mode must carry its own ruleset version, casualty policy, stat context, resource costs and reward policy.
+
+
+---
+
+# PART XXV — FOURTH-PASS SIDE MODES AND GUILD/KINGDOM COMPETITION
+
+## 94. Vergeway is a separate card-based lane-defense strategy mode
+
+### Community-described structure
+
+Vergeway / Verge Guardians is a separate tactical mode inside Lords Mobile:
+- campaign consists of chapters and stages;
+- community pages describe 11 Chapters with 15 Stages each in the currently indexed catalogue;
+- each stage has a time limit and a victory condition such as destroy the Stronghold, destroy all Towers, or defeat all enemies;
+- entry and retry do not consume ordinary Hero Stage Stamina;
+- failed stages may be retried, while cleared stages cannot be replayed in the same way;
+- the player selects a deck/card pool before entering;
+- Cards summon units, officers or structures;
+- Aether is spent to play cards;
+- Aether regenerates over time and may be gained by defeating enemies;
+- card duplicates can raise card level and attributes;
+- later chapters unlock more cards;
+- chapter completion grants a Power Key and additional card/chest progression.
+
+Sources: [Lords Mobile Wiki — Vergeway: Verge Guardians](https://lordsmobile.fandom.com/wiki/Vergeway%3A_Verge_Guardians), [Lords Atlas — Verge Guardians and Strength in Numbers](https://lordsmobile.win/en/guides/verge-guardians-and-strength-in-numbers).
+
+Some current chapter counts, stage timers and max card levels are community catalogue snapshots, not guaranteed permanent values.
+
+### Why it matters
+
+Vergeway is not another city/building panel. It is a distinct game loop with:
+- a card collection;
+- a deck/selection phase;
+- a deploy resource (Aether);
+- battlefield lanes/paths;
+- unit/tower targeting rules;
+- enemy waves and structures;
+- timed objectives;
+- card progression and duplicate handling.
+
+It can be a useful low-cost side mode because it reuses units/visual effects but can operate independently of the persistent city economy.
+
+### KingofLords adaptation: Frontier Defense
+
+Create a separate tactical side mode:
+- player selects a small deck of original cards;
+- each card represents a unit, tower, trap, spell or support effect;
+- Aether is a stage-local resource, distinct from city Food/Gold and Hero Stamina;
+- cards have summon cost, cooldown, target lane, range, HP, attack or support effect;
+- enemy waves follow an authored or seeded schedule;
+- the player defends a Keep or destroys an enemy command post;
+- each stage states a clear objective and time limit;
+- card unlocks and upgrades come from campaign milestones, not paid random packs.
+
+### Card data contract
+
+Each card definition:
+- cardId;
+- cardType (unit/tower/trap/spell/support);
+- costAether;
+- cooldown;
+- targetLane;
+- deploymentRules;
+- attack/HP/range;
+- attack interval;
+- movement speed;
+- max active instances;
+- upgrade level;
+- stage unlock;
+- duplicate conversion;
+- visual asset key;
+- effect tags.
+
+Each stage definition:
+- stageId;
+- chapterId;
+- objective;
+- lane topology;
+- player base HP;
+- enemy base HP;
+- enemy wave schedule;
+- starting Aether;
+- Aether regeneration;
+- reward table;
+- time limit;
+- allowed card pool;
+- clear state.
+
+### Vergeway edge cases
+
+- a card is clicked while Aether is insufficient;
+- two cards are deployed with the same remaining Aether;
+- a tower targets a unit that died earlier in the tick;
+- enemy wave spawns after the stage objective is already complete;
+- the base and final enemy die in the same tick;
+- a stage time limit expires at the exact moment the enemy base is destroyed;
+- a card's target lane has no valid path;
+- a unit is summoned on an occupied tile;
+- Aether generation continues after victory;
+- the player closes the game mid-stage;
+- a card upgrade changes a unit that is currently on the battlefield;
+- a duplicate card is converted twice;
+- a cleared stage is replayed when it should be locked;
+- the UI's card cost differs from the simulator cost.
+
+### Performance decision
+
+Use a bounded number of unit entities per lane and aggregate repeated weak enemies into stacks when the screen becomes crowded. Do not render hundreds of individual soldiers just because an enemy wave has a large count.
+
+## 95. Guild Showdown is a registration snapshot and elimination tournament
+
+### Community and update-note behavior
+
+Guild Showdown is documented as a special guild tournament:
+- guilds are grouped into Divisions;
+- guilds register a required number of contestants depending on Division;
+- player must meet a Castle level requirement;
+- registration snapshots active Talents, Equipment, Army Lineup, Turf Boosts and Might;
+- Heroes and Troops are not wounded, killed or captured in this special mode;
+- each player may register for one guild;
+- lineup can be changed during registration, but registered snapshot is locked at the cutoff;
+- 16 guilds may form a bracket group with elimination rounds in community documentation;
+- each battle is a sequential member-vs-member matchup;
+- winner continues with remaining army against the next opponent;
+- each battle contributes event points;
+- all rounds and replays can be viewed;
+- tie-break and promotion rules vary by Division and event revision.
+
+The 2025 official update note adjusted player and guild participation requirements, so the exact current eligible level/count must be read from the in-game event panel rather than hard-coded from older wiki values.
+
+Sources: [Lords Mobile Wiki — Guild Showdown](https://lordsmobile.fandom.com/wiki/Guild_Showdown), [Official update notes mirrored by Steam](https://store.steampowered.com/oldnews/?appgroupname=Lords+Mobile&appids=1041320&feed=steam_community_announcements&l=danish).
+
+### Important design detail: registration is a snapshot
+
+A battle must not use whichever gear/talents the player happens to equip after the registration cutoff. It uses the declared registration snapshot, except for any special bonuses the mode explicitly says are evaluated at event start.
+
+### KingofLords adaptation: Council Championship
+
+- AI councils enter a bracket.
+- Each council registers a lineup of commanders and units before cutoff.
+- Registration locks the lineup and relevant stat context.
+- Contestants duel in a bracket.
+- A surviving force can continue only under the declared tournament rules.
+- No actual city troops are lost; each match uses a battle copy.
+- Rewards are tournament marks and cosmetic/collection items.
+- The player can replay matches and inspect bracket progression.
+
+### Data contract
+
+Registration:
+- eventId;
+- guildOrCouncilId;
+- memberId;
+- lineupSnapshot;
+- troopSnapshot;
+- talentSnapshot;
+- gearSnapshot;
+- boostSnapshot;
+- mightSnapshot;
+- registeredAt;
+- lockedAt;
+- eligibilityVersion.
+
+Tournament:
+- bracketId;
+- divisionId;
+- participants;
+- round;
+- matchup;
+- battleCopyId;
+- score;
+- result;
+- tieBreak;
+- nextOpponent;
+- eventSettlementId.
+
+### Edge cases
+
+- player changes gear after registering;
+- player leaves a guild after registration;
+- a participant no longer satisfies eligibility at lock time;
+- two contestants are tied on Might;
+- opponent has no valid registered lineup;
+- one army wins but should start the next round at full strength;
+- no casualty is supposed to persist to city troops;
+- registration snapshot references an item later dismantled;
+- event update changes required Castle level during registration;
+- battle replay uses current stats instead of the locked snapshot.
+
+## 96. Guild Bash is a multi-stage collective boss-summoning economy
+
+### Community-described structure
+
+Guild Bash is documented as a multi-day event in which guild members earn points through different activities, reaching milestone Crests that allow R4/R5 members to summon special Guild Event monsters. The event has multiple difficulty levels; thresholds differ by Guild Bash level.
+
+Documented scoring activities include:
+- completing Hell Events;
+- donating items to a Donation Box;
+- winning eligible Darknest coalition battles (the rally captain may be the only credited participant for some scoring rules);
+- hitting or killing map monsters.
+
+After a Crest milestone:
+- authorized guild ranks summon a Guild Event monster;
+- it appears on the Kingdom Map near the summoner;
+- other Kingdom players may be able to attack/compete for it;
+- its level is related to guild event difficulty;
+- higher monster level means more HP and potentially higher-grade rewards;
+- guild members can receive a summon bonus;
+- players who participate in the killing blow may qualify for Slayer Loot;
+- after the scoring event ends, there may be a limited cleanup window to summon earned monsters;
+- unused Crests can expire.
+
+Sources: [Lords Mobile Wiki — Guild Bash](https://lordsmobile.fandom.com/wiki/Guild_Bash), [Guild Fest/Bash related community event catalogue](https://lordsmobile.fandom.com/wiki/Category:Events).
+
+Exact points and level tables are likely to change; the system relationships are what matter.
+
+### KingofLords adaptation: Council Hunt
+
+- Individual actions contribute to a shared Council Hunt meter.
+- Milestones unlock boss summons.
+- Only the Council Marshal/Steward can trigger the boss.
+- Boss appears as a map objective with a limited lifetime.
+- Player and AI council parties can attack.
+- Reward split is explicit: personal contribution, final-hit bonus, council milestone reward.
+- Boss level is derived from event difficulty.
+- Event settlement stores unused summon tokens and expiry behavior.
+- No real player can steal an offline boss; instead, rival AI factions may compete under visible rules.
+
+### Important reward integrity
+
+Do not award:
+- a summon bonus to the entire roster multiple times for the same summon ID;
+- a kill reward to all members if only a personal contribution reward is intended;
+- final-hit bonus twice;
+- a reward for an expired/deleted boss;
+- reward for a boss whose battle was replayed.
+
+Each boss needs a unique encounter ID and a unique reward settlement ID.
+
+## 97. Kingdom vs Kingdom and Kingdom Reckoning are world-level competition layers
+
+### Historical Kingdom Clash pattern
+
+Community documentation describes Kingdom Clash/KvK as a time-limited event in which multiple Kingdoms compete for points. A historical guide describes a battle period and temporary relocation to participating Kingdoms, after which the player returns to the original Kingdom. Wonders and invasion rules can be different during the event.
+
+Source: [Lords Mobile Wiki — Kingdom Clash](https://lordsmobile.fandom.com/wiki/Kingdom_Clash).
+
+These older rules can be superseded by newer event modes; do not assume every current Kingdom Clash uses the same number of Kingdoms or exact duration.
+
+### Current Kingdom Reckoning pattern
+
+The current official store listing describes a 1-vs-1 Kingdom Clash sub-mode:
+- complete quests for points;
+- earn points for the Kingdom and related event groupings;
+- win to obtain Gem Lodes;
+- defeated Kingdom merges into the winner after 72 hours;
+- some objective sources include Wonders, rival troops/traps, resources and monster hunts.
+
+Sources: [Official Google Play listing](https://play.google.com/store/apps/details?id=com.igg.android.lordsmobile), [Apple App Store — Lords Mobile](https://apps.apple.com/us/app/lords-mobile-kingdom-wars/id1071976327).
+
+### KingofLords adaptation: Realm War
+
+- two AI realms compete over a campaign season;
+- score is broken down by capture, kill, sabotage, gathering, monster hunt and quest;
+- each objective contributes according to a visible point definition;
+- event result is frozen at end;
+- winner receives access to a resource-rich frontier;
+- defeated realm undergoes a delayed transition to vassal/ally/occupied status;
+- a delayed merge is a timestamped world event;
+- active expeditions and pending reward claims settle before map ownership changes.
+
+### Realm War score ledger
+
+Every scoring event records:
+- scoreEventId;
+- campaignId;
+- realmId;
+- player/contributor;
+- objective type;
+- objective target;
+- points;
+- source activity ID;
+- event time;
+- score ruleset version.
+
+Do not simply store one editable number. A ledger allows the game to explain how a faction reached its score and prevents duplicate scoring.
+
+## 98. Limited Challenge is a constrained hero puzzle, not ordinary campaign farming
+
+### Community-described structure
+
+Limited Challenge is a special time-limited Hero Stage event:
+- unlock eligibility can include Castle level and Skirmish progress;
+- events typically run for several days;
+- one stage may unlock each day;
+- stages do not consume normal Hero Stage Stamina in the documented mode;
+- each stage has explicit restrictions such as all heroes survive, limited deaths, required hero, or reduced time;
+- one or more heroes may be locked into the lineup;
+- the first successful clear pays the stage reward;
+- a later rerun can reuse stage content with progression/reward differences.
+
+Sources: [Lords Mobile Wiki — Limited Challenge](https://lordsmobile.fandom.com/wiki/Limited_Challenge), [Gameplay Tips — Events Guide](https://gameplay.tips/guides/4280-lords-mobile.html).
+
+### KingofLords adaptation: Trial of Command
+
+- a short series of tactical puzzles;
+- each puzzle states explicit unit/hero restrictions;
+- a required commander may be locked into the lineup;
+- no normal campaign stamina is consumed;
+- failure allows retry;
+- first clear gives a one-time milestone reward;
+- trial progress is separate from normal Hero Stage stars;
+- event stage content is versioned and retained for replay in the campaign archive.
+
+### Edge cases
+
+- a required hero is not owned;
+- a stage requires all heroes to survive but a revive ability triggers;
+- the player changes lineup after selecting a locked hero;
+- the stage unlocks while the event is closed;
+- the event ends while the player is in battle;
+- first-clear reward is granted after an app crash;
+- a rerun gives a different reward table but stage progress must remain valid.
+
+---
+
+# PART XXVI — SOURCE REGISTER ADDITIONS
+
+107. [Lords Mobile Wiki — Vergeway: Verge Guardians](https://lordsmobile.fandom.com/wiki/Vergeway%3A_Verge_Guardians) — card deployment, Aether, chapter progression, objectives and tower/Stronghold targeting.
+108. [Lords Atlas — Verge Guardians and Strength in Numbers](https://lordsmobile.win/en/guides/verge-guardians-and-strength-in-numbers) — recent community guide on Aether, 15-stage chapter structure, card duplicates and retry rules.
+109. [Lords Mobile Wiki — Guild Showdown](https://lordsmobile.fandom.com/wiki/Guild_Showdown) — registration snapshots, tournament bracket, no-loss battle policy and member-versus-member sequence.
+110. [Lords Mobile — Official 2.177 Update Note](https://store.steampowered.com/oldnews/?appgroupname=Lords+Mobile&appids=1041320&feed=steam_community_announcements&l=danish) — changes to Guild Showdown participation requirements and Army Colosseum introduction; October 2025.
+111. [Lords Mobile Wiki — Guild Bash](https://lordsmobile.fandom.com/wiki/Guild_Bash) — Crests, guild event monster summons, scoring sources and reward layers.
+112. [Lords Mobile Wiki — Kingdom Clash](https://lordsmobile.fandom.com/wiki/Kingdom_Clash) — historical kingdom competition and relocation rules; version-sensitive.
+113. [Lords Mobile Wiki — Limited Challenge](https://lordsmobile.fandom.com/wiki/Limited_Challenge) — constrained hero stage event, daily unlock, no-stamina entry and first-clear rewards.
+114. [Gameplay Tips — Lords Mobile Events Guide](https://gameplay.tips/guides/4280-lords-mobile.html) — historical event guide including Limited Challenge and Guild Fest.
+115. [Lords Mobile Wiki — Guild Bash](https://lordsmobile.fandom.com/wiki/Guild_Bash) — guild score, summon milestones, boss and loot behavior.
+116. [Lords Mobile Official Apple App Store listing](https://apps.apple.com/id/app/lords-mobile-kingdom-wars/id1071976327?platform=vision) — Army Colosseum and Guild Showdown event optimization summary.
