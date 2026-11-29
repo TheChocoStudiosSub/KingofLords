@@ -25,7 +25,7 @@ test("formation definitions include explicit slots, exposure and stat modifiers"
 
 test("empty armies and invalid seeds are rejected before simulation", () => {
   assert.throws(() => simulateBattle({ id: "empty", seed: 1, mode: "drill", formation: "balanced-line", occurredAt: BASE_TIME, attacker: { infantry: 0, ranged: 0, cavalry: 0, siege: 0 }, defender: DEFENDER }), /harus memiliki pasukan/);
-  assert.throws(() => simulateBattle({ id: "bad-seed", seed: -1, mode: "drill", formation: "balanced-line", occurredAt: BASE_TIME, attacker: ATTACKER, defender: DEFENDER }), /Seed/);
+  assert.throws(() => simulateBattle({ id: "bad-seed", seed: -1, mode: "drill", formation: "balanced-line", occurredAt: BASE_TIME, attacker: ATTACKER, defender: DEFENDER }), /seed/);
   assert.throws(() => simulateBattle({ id: "bad-defender", seed: 2, mode: "drill", formation: "balanced-line", occurredAt: BASE_TIME, attacker: ATTACKER, defender: { ...DEFENDER, infantry: -1 } }), /defender tidak valid/);
   assert.throws(() => simulateBattle({ id: "x".repeat(101), seed: 2, mode: "drill", formation: "balanced-line", occurredAt: BASE_TIME, attacker: ATTACKER, defender: DEFENDER }), /ID atau seed/);
 });
