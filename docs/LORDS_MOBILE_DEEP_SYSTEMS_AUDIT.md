@@ -3252,3 +3252,1095 @@ The initial deep audit already listed 20 client-verification items. Add these gr
 This addendum brings the audit down to the level of inventory lifecycle, report retention, city summary, castle skin/fortification, kingdom relocation, modifier aggregation and current event-specific battle policies.
 
 It does not change the core limitation: this is a design audit of the reference game and a specification for KingofLords. The repository still has no game code or executable, so zero implementation bugs cannot yet be claimed. The documented checks become mandatory regression gates once each corresponding subsystem exists.
+
+
+---
+
+# PART XX — SECOND-PASS MECHANICS: RULES THAT CHANGE THE SYSTEM DESIGN
+
+This pass focuses on mechanics that are not obvious from feature names. Several of them change the data model, combat rules, event engine or player decision flow. References are classified by source date and confidence; historical official guides and community references do not establish the exact current balance.
+
+## 67. Rally leadership and stat ownership
+
+### Reference behavior found
+
+The community Battle Hall documentation says:
+- Rally is started and controlled by a rally captain.
+- Battle Hall level affects the maximum number of troops in the coalition.
+- The captain's Battle Hall capacity is important to the coalition.
+- Troops contributed by other players use the rally leader's stats, not the troop owner's individual stats.
+- The captain may dismiss the whole coalition or send home a contributor's troops.
+- Contributors cannot recall troops after joining the rally.
+- A rally may include up to 30 participants including the captain, according to the current community page.
+- Rally requires a Battle Hall and its capacity can be expanded through other systems such as Wonder-specific research, hero and familiar effects.
+
+Source: [Lords Mobile Wiki — Battle Hall](https://lordsmobile.fandom.com/wiki/Battle_Hall), [Lords Mobile Wiki — Rally](https://lordsmobile.fandom.com/wiki/Rally).
+
+### Why this is mechanically important
+
+A rally is not simply:
+\`coalition.attack = sum(member.attack)\`.
+
+It introduces a **command authority**:
+- the captain's profile and command modifiers;
+- the participants' troop counts and troop identities;
+- the captain's formation;
+- the captain's army size/capacity;
+- restrictions on withdrawing units;
+- a time window during which contributors join;
+- a target snapshot that must remain valid.
+
+This is a deliberate social mechanic: participants contribute units, but the captain controls the plan and the shared stat context.
+
+### KingofLords adaptation
+
+Offline rally should be named **War Council Muster**:
+1. Player chooses target and a muster deadline.
+2. Player selects an army template and commander.
+3. AI council allies offer a defined unit package.
+4. Each accepted package is reserved and cannot appear in another activity.
+5. At deadline, the game validates total army capacity and formation.
+6. The player/selected commander supplies the central stat snapshot.
+7. The battle resolves under a special coalition ruleset.
+8. AI contributions return to their home state or become wounded/casualties according to the mode policy.
+
+### Data model additions
+
+\`RallyOrder\`:
+- rallyId;
+- captainPlayerId;
+- targetId;
+- targetSnapshotVersion;
+- commanderId;
+- formationId;
+- musterStartedAt;
+- musterEndsAt;
+- state;
+- participantIds;
+- capacitySnapshot;
+- rulesetVersion;
+- dispatchedAt;
+- battleId.
+
+\`RallyContribution\`:
+- contributionId;
+- rallyId;
+- contributorId;
+- troopComposition;
+- hero/commander selection if allowed;
+- contributionState;
+- acceptedAt;
+- lockedAt;
+- returnedAt;
+- outcome.
+
+### Critical invariants
+
+- One troop cannot be in a normal march and a rally at the same time.
+- A contributor cannot withdraw after the declared lock point.
+- A rally cannot depart with a missing target or invalid capacity.
+- A target defeated before departure cancels the rally safely.
+- Captain statistics are snapshotted at dispatch, not recalculated randomly during combat.
+- If equipment or buffs expire during muster, rules must say whether the dispatch snapshot uses start-of-muster or departure state.
+- AI units must be restored even if the game closes during rally resolution.
+- Rally capacity cannot be exceeded by a last-millisecond AI join.
+- A rally report must identify both the captain and each contributor's unit package.
+- A failed rally must not leave AI contributors permanently locked.
+
+**KingofLords decision:** Do not use the same "owner stat" model for every unit in every mode. Normal army marches use the player's active army snapshot; coalition mode uses the selected captain/commander snapshot; campaign battles use the hero/team snapshot.
+
+## 68. Formation geometry is a targeting rule, not a buff icon
+
+### Reference details
+
+Community Army Lineup documentation lists three Phalanx and three Wedge formations:
+- Infantry Phalanx: Infantry frontline;
+- Ranged Phalanx: Ranged frontline;
+- Cavalry Phalanx: Cavalry frontline;
+- Infantry Wedge: Infantry and Ranged frontline;
+- Ranged Wedge: Ranged and Cavalry frontline;
+- Cavalry Wedge: Infantry and Cavalry frontline.
+
+It also describes a Drill option to test lineups. Except for Infantry Phalanx, the other lineups are documented as requiring Army Leadership research. The official current store listing describes six troop formations.
+
+Sources: [Army Lineup — Lords Mobile Wiki](https://lordsmobile.fandom.com/wiki/Army_Lineup), [Official Google Play listing](https://play.google.com/store/apps/details?id=com.igg.android.lordsmobile).
+
+### Implications
+
+A formation changes:
+- which unit families are exposed first;
+- which enemy family reaches the frontline;
+- which units receive early damage;
+- which troops can protect high-damage ranged units;
+- whether multiple types share early frontline pressure;
+- how a counter matchup unfolds over time.
+
+A formation is not simply \`+10% defense\` or a UI theme. It is a **spatial layout and target-selection policy**.
+
+### KingofLords battle grid
+
+Use a declarative formation definition:
+- columns/lanes;
+- front/middle/back rows;
+- eligible troop family per cell;
+- priority for filling empty cells;
+- target exposure;
+- role protection;
+- formation-specific behavior;
+- visual coordinates.
+
+Formation data must be consumed by both:
+1. battle simulator;
+2. battle renderer.
+
+Do not duplicate formation layouts in UI code and combat code.
+
+### Formation edge cases
+
+- A player brings only one troop family.
+- A formation has no eligible unit for one slot.
+- An army has fewer units than the number of formation cells.
+- A frontline dies and a backline must advance.
+- A wedge loses one of its two frontline families.
+- A formation is changed after an army preset is saved.
+- A troop family is removed by a balance patch.
+- A unit is temporarily unavailable because it is gathering or healing.
+- A formation is selected but the required research is missing.
+- Renderer and simulator disagree about which unit is at the front.
+
+### Drill mode
+
+Build a no-cost drill:
+- no troop loss;
+- no resource use;
+- deterministic seed;
+- two editable test armies;
+- compare formations;
+- show first target, damage received, battle duration, survivors and counter interactions;
+- allow a replay.
+  
+This is a high-value feature because it helps players understand strategy and helps developers diagnose balancing issues.
+
+## 69. Troop tiers, squads, and mixed-tier allocation
+
+### Community-described behavior
+
+A historical community guide describes troops being grouped into multiple squads for each troop type, with lower tiers positioned before higher tiers inside that troop group. It gives an example where lower-tier troops absorb incoming damage before higher-tier troops. The exact current squad count and battlefield implementation should be verified; this is not official combat-code documentation.
+
+Source: [Let's Talk About Proper Way To Build Troops](https://lordsmobile.org/lets-talk-about-proper-way-to-build-troops/).
+
+### Why it matters
+
+A troop count alone does not explain how a mixed-tier army behaves. The simulator may need to consider:
+- troop family;
+- tier;
+- squad allocation;
+- formation slot;
+- frontline order;
+- unit stack size;
+- casualty distribution;
+- reinforcement source.
+
+### KingofLords decision
+
+Represent troop stacks as:
+\`TroopStack = (typeId, tierId, quantity, originId, state)\`.
+
+A battle lineup should expand troop stacks into combat groups, not instantiate one game object per soldier. This saves memory and CPU on low-spec systems.
+
+The simulator can track group quantities and aggregate HP/damage. Visual rendering may create a limited number of soldier sprites as a representation of a much larger stack.
+
+### Edge cases
+
+- 100 T1 and 100 T3 of the same type must remain separately trackable.
+- T1 and T3 must not be merged into one stack if they have different stats.
+- Wounded T1 must not accidentally reduce T3.
+- Casualty ordering must be stable.
+- Reinforcement origin must remain available for post-battle settlement.
+- Group size must not exceed integer limits.
+- Rendering 100,000 troops must not require 100,000 live entities.
+
+**Performance decision:** use stack-level combat math and a visual unit cap. Do not simulate every individual troop object.
+
+## 70. Battle Hall battalions and army presets
+
+Community documentation describes Battalions as a separate Battle Hall feature, with a research unlock requirement. This should not be conflated with ordinary army presets or the number of simultaneous marches.
+
+KingofLords should distinguish:
+- **Army Preset:** saved composition selected by the player.
+- **Formation:** spatial deployment rule.
+- **Battalion:** named unit package used for a specific objective or council/rally role.
+- **March Slot:** simultaneous deployed mission count.
+- **March Capacity:** total units allowed in one deployed force.
+- **Coalition Capacity:** total units allowed in a rally.
+- **Garrison:** units stationed at a location.
+- **Training Queue:** units not yet owned.
+
+The UI must use these terms consistently. A single label like "Army Limit" is insufficient.
+
+## 71. Castle, resource buildings, and food-negative behavior
+
+### Official/current Castle support
+
+The official IGG support page states:
+- Castle is the main progression building;
+- upgrading it unlocks buildings/features;
+- it increases max levels of other buildings;
+- it increases the number of soldiers that can be added to an army;
+- before Castle level 5, resource buildings may be higher than the Castle;
+- Castle panel displays hourly resource production and hourly food upkeep;
+- Castle Skin button unlocks at level 9;
+- Castle Fortify becomes available at level 25.
+
+Source: [IGG Support — Castle](https://cs-ticket.igg.com/faq/content/115032?gid=1051029902).
+
+### Community-described Farm behavior
+
+The community Farm page describes:
+- upgrading Farm increases food production and total food storage;
+- all troops have hourly food upkeep;
+- when total food storage is full, production stops;
+- when upkeep exceeds production, the food display can show zero/negative production state;
+- troops do not die merely because the account is food-negative.
+
+Source: [Lords Mobile Wiki — Farm](https://lordsmobile.fandom.com/wiki/Farm).
+
+A 2017 Codashop FAQ independently says troops do not die from running out of food, but warns that negative food production makes building and research upgrades difficult. This is historical community-facing information, not a current official balance promise.
+
+Source: [Codashop — Lords Mobile FAQ](https://news.codashop.com/id/lords-mobile-10-frequently-asked-questions/).
+
+### KingofLords implications
+
+The Castle panel should be a real economic dashboard, not a decorative building card:
+- current production/hour;
+- upkeep/hour;
+- storage capacity;
+- production lost to capped storage;
+- current net food balance;
+- max army/troop capacity;
+- unlocked level caps;
+- next Castle unlock preview.
+
+Food-negative behavior is a deliberate design choice:
+- **Option A:** no troop death; training/building actions that consume food become restricted or slower.
+- **Option B:** morale penalty and reduced march readiness.
+- **Option C:** food debt accumulates but no immediate casualty.
+
+For initial testing, use Option A or a milder explicit variant. Never destroy offline troops because the player did not open the game.
+
+## 72. Hero Stage is a progression economy, not only a combat mode
+
+### Community and historical official-guide details
+
+Community documentation describes:
+- Normal, Elite and Challenge modes;
+- up to five unique heroes;
+- Normal mode as chapter progression;
+- Elite as a hero medal farming source;
+- Challenge as a restricted/one-time completion mode with special rewards;
+- crowns/stars based on how many heroes survive;
+- Sweep as an instant resolution for eligible previously cleared stages;
+- Sweep consuming the same stamina as the underlying stage;
+- no guarantee of a particular medal on every sweep.
+
+An older official/community guide describes three waves in a stage and a time limit per wave. Treat those exact wave/timer details as historical and verify if exact parity is needed.
+
+Sources: [Hero Stage — Lords Mobile Wiki](https://lordsmobile.fandom.com/wiki/Hero_Stage), [Official-origin Heroes guide republished by LordsMobile.org](https://lordsmobile.org/the-easiest-way-to-get-and-improve-your-heroes/), [Top Game Strategies — Hero Stage Guide, updated 31 August 2026](https://topgamestrategies.com/games/lords-mobile/beginner-to-pro/lords-mobile-hero-stages-unlocking-heroes-guide).
+
+### Hidden progression design
+
+Hero Stages perform at least five jobs:
+1. teach the hero combat controls;
+2. unlock free heroes;
+3. generate hero EXP and trophies;
+4. generate specific hero medals;
+5. unlock Elite and Challenge progression.
+
+A stage therefore has both a combat state and an account unlock state.
+
+### KingofLords stage definition
+
+Each stage includes:
+- chapter ID;
+- stage index;
+- normal/elite/challenge rule set;
+- wave definitions;
+- allowed lineup size;
+- stamina/entry resource cost;
+- time limit;
+- enemy roster;
+- boss/final wave;
+- crown scoring;
+- first-clear reward;
+- repeat reward;
+- medal/fragment drop table;
+- unlock rules;
+- sweep eligibility;
+- challenge restrictions.
+
+### Three-crown rule
+
+For KingofLords:
+- crown outcome must be based on visible rules;
+- record surviving heroes and objective success;
+- do not use invisible random scoring;
+- sweep only if a player has earned a qualifying clear;
+- sweep uses a deterministic reward roll or guaranteed repeat reward table;
+- show expected reward range without promising a specific rare drop;
+- campaign rewards settle once even if the player closes the result screen.
+
+## 73. Stamina and energy are distinct clocks
+
+Hero Stage stamina and Monster Hunt energy are different resource systems. They should not be a single generic "energy" balance:
+- each has its own cap;
+- regeneration rate;
+- overflow policy;
+- spend conditions;
+- equipment/hero/familiar modifiers;
+- event modifiers;
+- instant refill item;
+- UI countdown.
+
+### KingofLords decision
+
+Use typed regeneration resources:
+\`RegenerationPool = (poolId, current, cap, ratePerSecond, lastSettledAt, modifiers)\`.
+
+Separate pool definitions for:
+- Hero Trial stamina;
+- Monster Hunt energy;
+- Expedition stamina if introduced;
+- Arena entry if a future mode requires it.
+
+### Edge cases
+
+- pool is already at cap;
+- reward grants energy above cap;
+- an event temporarily increases cap;
+- player spends energy at the same timestamp a regeneration tick occurs;
+- a cap bonus is removed while current energy exceeds the new cap;
+- the player changes device clock;
+- a reward is claimed twice;
+- a refill item is used while already at max.
+
+Use continuous elapsed-time math, not one timer callback per minute.
+
+## 74. Familiar system: buildings, pacts, growth, training, and battle awakening
+
+### Historical official FAQ behavior
+
+An official-origin FAQ republished by LordsMobile.org describes four Familiar buildings:
+- Monsterhold: manage, level and enhance Familiars;
+- Spring: produces Anima;
+- Mystic Spire: merges Anima/items into Pacts and Skillstones;
+- Gym: assigns heroes to train Familiars.
+
+The FAQ states:
+- Familiar feature unlocks after Skirmish 8;
+- Pact 1 is available initially; higher Pact levels need research;
+- Pacts can summon a Familiar, yield Runes/Fragments or convert duplicates;
+- Anima is not raidable and is used for Pacts/Skillstones;
+- Runes enhance the Familiar's stage;
+- Fragments provide Familiar EXP and Skill EXP;
+- Skillstones are required to activate certain Familiar skills;
+- Familiar stages are Hatchling → Adult → Elder;
+- Familiar level is capped by Player level;
+- Gym training gains EXP; at high Familiar level, it can also gain Skill EXP;
+- hero count assigned affects EXP received, while hero grade affects training duration;
+- Skillstone creation has a Familiar-stage requirement.
+
+Source: [Familiar System FAQ](https://lordsmobile.org/familiar-system-faq/), [Lords Mobile Wiki — Familiars](https://lordsmobile.fandom.com/wiki/Familiars).
+
+### Pact progression
+
+Community reference describes:
+- Pact tiers 1 through 4;
+- some lower tiers having variants;
+- higher tiers unlocked through the Familiar research tree;
+- different Pacts drawing from different pools of Familiars;
+- duplicate Familiars turning into their Rune;
+- special event Pacts with narrower reward pools.
+
+The exact probabilities and current pool contents must be checked in the live client. Do not use community drop tables as definitive.
+
+### Familiar skill categories
+
+Community sources distinguish:
+- passive economy/support boosts;
+- active support abilities;
+- battle Army Talents;
+- Familiar Battles or other special activity talents.
+
+Some Familiar Army Talents require Elder stage and Awakening; deployment uses five battle slots, with each slot unlocked through Familiar Battles research. An awakened Familiar can trigger at battle start or when a troop casualty threshold is reached, depending on its skill.
+
+Source: [Lords Mobile Wiki — Familiar](https://lordsmobile.fandom.com/wiki/Familiar).
+
+### KingofLords architecture
+
+Separate:
+1. Companion growth state;
+2. companion skill XP;
+3. support skill activation;
+4. army talent deployment;
+5. battle trigger conditions;
+6. Gym training job;
+7. Pact/contract opening;
+8. duplicate conversion.
+
+Do not model a companion as one stat bundle. Each companion may have different skills for city economy, world expeditions, hero campaign, or field combat.
+
+### Familiar/Gym edge cases
+
+- Familiar level cannot exceed player level if this cap is retained.
+- Hero assigned to a Gym must be unavailable for conflicting training if the design uses exclusive assignment.
+- Training duration and EXP are different outputs.
+- Multiple heroes assigned to one companion must not multiply duration by mistake.
+- A Familiar reaches Elder while a Gym job is running.
+- A Skillstone becomes craftable exactly when an Elder requirement is met.
+- Duplicate Familiar payout must not grant both a new Familiar and a Rune.
+- A Pact reward table version must be recorded.
+- Runes and Fragments must remain separate item types.
+- Anima is a resource pool, not an inventory consumable.
+- Battle slot unlocks must not create more than five active slots.
+- A triggered Familiar Army Talent must activate once per condition.
+- A cooldown-trigger effect must be saved if the battle supports persistence.
+
+### KingofLords version scope
+
+First stage: one economy companion, one exploration companion, one battle companion. Use a deterministic earned contract/egg system rather than random monetized packs. Keep growth simple until the rest of the game is stable.
+
+## 75. Equipment loadouts and conditional bonus contexts
+
+### Official IGG equipment guide
+
+The official Game Tips page provides recommended profiles for:
+- administration/construction;
+- research;
+- gold production;
+- monster hunting;
+- familiar progression;
+- battle equipment for infantry, cavalry and ranged.
+
+The guide lists different recommended loadouts for different jobs. It also shows that a single gear set can produce multiple categories of bonus, such as research, construction, monster hunt energy, damage and familiar training.
+
+Source: [IGG Official Equipment Guide](https://lordsmobile.igg.com/project/game_tool/index.php?action=play_content&cate=3).
+
+### Community equipment details
+
+Community documentation describes:
+- six gear categories;
+- up to eight equipped pieces after accessory slots;
+- multiple accessories once Workshop requirements are met;
+- gear grades from Common to Mythic, with Tempered progression;
+- equipment material sources such as gathering, chests and Monster Hunt;
+- Leader deployment as a condition for battle stats;
+- Quick Swap for specialized sets;
+- Research unlocks additional saved Quick Swap slots;
+- Equipment Quills as a requirement for some saved slots;
+- automatic Construction/Research helpers as separate from manually saved sets.
+
+Source: [Lords Mobile Wiki — Equipment](https://lordsmobile.fandom.com/wiki/Equipment).
+
+### Critical design lesson
+
+A bonus needs both a value and a context. These contexts are not interchangeable:
+- unconditional stat;
+- Leader-present stat;
+- deployed-army stat;
+- Battle Fury stat;
+- Wonder/fortress stat;
+- Monster Hunt stat;
+- construction/research/training job stat;
+- Familiar/Pact/Gym stat.
+
+The same item can grant several effects, but each effect must have its own condition.
+
+### KingofLords modifier context model
+
+Each modifier should declare:
+- stat key;
+- source item/hero/research;
+- activity context;
+- condition expression;
+- eligible unit family;
+- effect timing;
+- snapshot policy;
+- additive/multiplicative group;
+- UI label.
+
+### Loadout snapshot policy
+
+- Job bonuses are snapshotted when a construction/research/training job starts, unless we explicitly choose dynamic calculations.
+- Battle stats are snapshotted when the march/battle departs.
+- Cosmetic skin changes do not change a bonus unless the design explicitly binds them.
+- Removing a gear item must affect future activities immediately, not retroactively mutate an active battle snapshot.
+- Quick Swap validates ownership and conflicts before equipping.
+- If the selected preset is incomplete, do not equip a partial high-risk battle set silently.
+
+### Loadout edge cases
+
+- Construction preset is active while a battle begins.
+- A saved preset refers to an item dismantled after it was saved.
+- Gear is equipped in two slots.
+- Accessory slots unlock while a preset exists.
+- Item grade changes after upgrade.
+- Leader is not deployed.
+- One gear piece has both economy and battle effects.
+- Temporary boost expires during a long job.
+- Quick Swap is clicked repeatedly during a save.
+- A stat bonus is counted both from item definition and cached aggregate.
+
+## 76. Jewels and Sigils: socket systems are not interchangeable
+
+### Historical official guide
+
+The official IGG Jewels page, published 15 April 2019, describes:
+- 20 standard Jewels at the time (excluding Feudal War Jewels);
+- eight monster sources listed;
+- five grades: Common, Uncommon, Rare, Epic, Legendary;
+- fusion and division between grades;
+- up to three Jewel sockets on each equipment piece;
+- fourth socket reserved for Sigils;
+- same Jewel cannot be inserted twice into one piece regardless of grade;
+- general battle-stat priority is ATK, then Max HP, then DEF.
+
+Source: [IGG Official Jewels Guide](https://lordsmobile.igg.com/project/game_tool/index.php?action=play_content&cate=6).
+
+These are historical guide details and may not reflect the current number or exact inventory of Jewels.
+
+### KingofLords socket design
+
+- Jewels: ordinary stat modifiers in Jewel sockets.
+- Sigils: distinct high-level or special modifiers in Sigil sockets.
+- Each socket has type, allowed item classes, and rules.
+- A duplicate rule is enforced at item level if chosen.
+- Socket replacement requires an explicit remove/replace rule.
+- Gear dismantle handles socketed items according to a declared policy.
+- Preview shows final stats before socketing.
+
+Never represent both as a generic "gem slot" if they have different rules.
+
+## 77. Artifact condition flags and multiple upgrade tracks
+
+### Current third-party catalogue snapshot
+
+A community-maintained Lords Atlas catalogue reports 244 artifact records in a client snapshot 2.205-704 checked on 18 October 2026. It separates rarity, level and star ranks, with some blessing milestones, and notes that collection, star and blessing set milestones may be independent. It also warns that a catalogue entry does not guarantee a current acquisition source.
+
+Source: [Lords Atlas — Artifacts Guide](https://lordsmobile.win/en/guides/artifacts-guide).
+
+### Conditional artifact boost example
+
+The guide distinguishes:
+- unconditional ATK;
+- Leader-present ATK;
+- Battle Fury ATK;
+- Wonder ATK.
+
+Those conditions must not be merged into one generic ATK percentage.
+
+### KingofLords relic implementation
+
+A relic must declare:
+- acquisition source;
+- rarity;
+- level track;
+- star/enhancement track if used;
+- blessing/evolution state if used;
+- set membership;
+- stat modifiers with conditions;
+- duplicate conversion;
+- cap;
+- active/inactive state.
+
+For first testing, reduce this to one relic level track plus a small number of set bonuses. Keep condition flags in the data schema so a future expansion does not require rewriting the modifier system.
+
+## 78. Darknest special raid mode and mode-specific casualty policy
+
+### Official IGG guide (historical, published 2019)
+
+The official Darknest guide says:
+- player must be in a Guild;
+- Darknest can only be attacked by a rally with at least two participants;
+- rally preparation times include 5 minutes, 10 minutes, 1 hour and 8 hours;
+- scouting/attacking Darknest does not disable Shield or activate Battle Fury;
+- victory destroys the Darknest and awards Dark Essence;
+- if attack fails, Darknest returns to its normal state;
+- when Infirmary/Sanctuary capacity is available, only a small portion of injured/dead troops is sent to Infirmary and the rest return safely.
+
+Source: [IGG Official Darknests Guide](https://lordsmobile.igg.com/project/game_tool/index.php?action=play_content&cate=5).
+
+Community documentation adds that 1% of casualties are routed to the Infirmary in the specific PvE mode; treat the exact percentage as an old reference value, not a current universal rule.
+
+### System implication
+
+Darknest-style PvE is not just "attack an NPC castle":
+- requires coalition formation;
+- requires a minimum participant condition;
+- has a preparation timer;
+- has a different protection/Fury policy;
+- has special casualty settlement;
+- awards a special essence progression item;
+- failure resets the encounter.
+
+### KingofLords version
+
+Ancient Stronghold should have:
+- minimum party requirement (player + at least one council ally);
+- muster duration;
+- visible target level and threat estimate;
+- boss/army composition;
+- win/fail state;
+- special casualty policy;
+- reward/essence;
+- retry cooldown or reset rule;
+- battle report.
+
+A failure should not destroy the player's entire army unless the player knowingly entered a high-risk mode.
+
+## 79. Infirmary and Sanctuary as separate recovery destinations
+
+Community Infirmary documentation describes different troop outcomes by battle context and available capacity. An attacker outside their Turf can suffer a different wounded/dead split from a defender being attacked inside Turf. Some systems such as Sanctuary can rescue units beyond normal Infirmary capacity. This detail confirms that casualties are contextual, not just a global percentage.
+
+Source: [Lords Mobile Wiki — Infirmary](https://lordsmobile.fandom.com/wiki/Infirmary).
+
+### KingofLords casualty pipeline
+
+Battle outcome → mode casualty policy → protection/rescue modifier → Infirmary capacity → Sanctuary capacity → dead/lost.
+
+Each step must be explicit and shown in the pre-battle risk preview.
+
+### Infirmary data
+
+- max capacity;
+- wounded units by troop stack;
+- healing queue;
+- healing resources;
+- healing time;
+- speed bonus;
+- overflow rule.
+
+### Recovery edge cases
+
+- capacity is exactly full;
+- a battle produces more wounded troops than remaining capacity;
+- healing completes at the same time another battle ends;
+- troop tier stats change while healing;
+- player changes hospital level after wounded count is recorded;
+- a save is loaded while a healing job is complete;
+- a unit is both sheltered and marked wounded;
+- casualty settlement attempts to route a troop twice.
+
+## 80. Food upkeep: one-second consumption versus efficient offline math
+
+Community Farm documentation describes food upkeep being deducted continuously, with the food amount deleted every second. The current Castle support also exposes hourly upkeep to the player.
+
+This is a useful reference detail, but KingofLords should not execute a one-second loop for offline simulation.
+
+### KingofLords equivalent
+
+Store:
+- total upkeep per hour;
+- last settlement timestamp;
+- last known troop count snapshot or a way to reconstruct it;
+- food balance;
+- active modifiers.
+
+Settle consumption in one elapsed-time calculation:
+\`consumption = upkeepPerSecond × elapsedSeconds\`.
+
+If troop count changes during the interval due to training completion, desertion policy, or battle return, the elapsed interval must be divided at the event timestamp:
+- before event: old upkeep;
+- after event: new upkeep.
+
+Never apply today's troop count to the entire time since last save if the army count changed midway through the interval.
+
+This is a subtle but important simulation rule.
+
+## 81. Gathering tile levels, throughput and material drops
+
+Community Resource Tile documentation lists different base gathering rates by tile level and says higher-level tiles can gather a unit of resource faster. It also describes material drops by tile level and grade. The values are historical/community data and should not be copied into KingofLords.
+
+Source: [Lords Mobile Wiki — Resource Tile](https://lordsmobile.fandom.com/wiki/Resource_Tile).
+
+### Game-design implications
+
+A map node should not only have a bigger stock at a higher level. It may also offer:
+- higher throughput;
+- higher-grade material chances;
+- higher danger;
+- greater travel distance;
+- different army capacity requirement;
+- different spawn scarcity.
+
+### KingofLords node schema
+
+- node type;
+- node level;
+- resource stock;
+- base gather rate;
+- material reward table;
+- material grade range;
+- max gathering capacity;
+- region/biome;
+- danger rating;
+- respawn rule;
+- ownership/contested state;
+- depletion timestamp.
+
+### Gathering settlement
+
+Compute:
+- travel time to node;
+- gathering duration based on required amount and carry cap;
+- return time;
+- total dispatch reservation;
+- expected resource amount;
+- material chance.
+
+Do not let gathering capacity and march capacity be the same stat. One defines how many soldiers can be sent; the other defines how much resource they can carry.
+
+## 82. Guild Expedition: a separate ruleset, not normal world-map combat
+
+### Current official store snapshot
+
+The current official store listing describes a trial Guild Expedition: Desert Storm:
+- four guilds per group;
+- smaller battleground;
+- 60-minute battle duration;
+- all regions open at battle start;
+- Pioneer Points for first occupation and continuous Keep occupation;
+- final ranking uses total Pioneer Points;
+- healing cost and duration reduced by 90%;
+- no re-entry after leaving;
+- wounded troops healed, damaged traps repaired, and Castle Wall restored after leaving.
+
+Source: [Official Google Play listing — What's New](https://play.google.com/store/apps/details?id=com.igg.android.lordsmobile).
+
+A community Lords Atlas guide compiled from announcement screenshots on 25 November 2026 provides additional context:
+- registration is performed by R4/R5;
+- guild/member eligibility requirements;
+- several separate point types;
+- solo and guild journey milestones;
+- Pioneer Points are territory result, distinct from journey points and spendable rocks;
+- division/ranking system.
+
+This second group of details is community-reported from screenshots and should be rechecked in-client.
+
+Source: [Lords Atlas — Guild Expedition: Sandstorm](https://lordsmobile.win/en/guides/guild-expedition).
+
+### System implications
+
+Guild Expedition proves that a game can run an event sandbox with different:
+- entry eligibility;
+- map access;
+- region availability;
+- event duration;
+- score type;
+- healing multiplier;
+- casualty policy;
+- wall/trap restoration;
+- re-entry policy;
+- ranking settlement.
+
+The normal kingdom battle engine must therefore support **mode-specific rulesets**, not hard-coded global behavior.
+
+### KingofLords version
+
+Create a local **Frontier Campaign**:
+- multiple AI factions contest regional Keeps;
+- capture points for first occupation and time held;
+- event duration and phase schedule;
+- individual contribution score;
+- faction/council total;
+- healing cost/time multiplier;
+- mode-specific casualty policy;
+- exit/forfeit policy;
+- settlement rewards.
+
+The offline version should not fake four actual human guilds. Use named AI factions with deterministic resource, army and territory behavior.
+
+## 83. Kingdom Reckoning: modern event adds delayed world merge
+
+### Current official store snapshot
+
+The current Google Play listing describes Kingdom Reckoning as:
+- a 1-vs-1 Kingdom Clash mode;
+- quests earn event points;
+- winning Kingdom gets Gem Lodes;
+- defeated Kingdom merges into the winner 72 hours after the battle ends.
+
+Another official-facing App Store description says some kingdoms enter the mode during Kingdom Clash and earn points through occupying Wonders, killing rival soldiers, destroying traps, gathering resources and hunting monsters. It notes special Wonder occupation rules and event information.
+
+Sources: [Google Play — Lords Mobile What's New](https://play.google.com/store/apps/details?id=com.igg.android.lordsmobile), [Apple App Store — Lords Mobile](https://apps.apple.com/us/app/lords-mobile-kingdom-wars/id1071976327).
+
+### System implications
+
+A kingdom war can have:
+- event eligibility;
+- one rival kingdom;
+- multiple point-earning activity categories;
+- kingdom-level result;
+- reward spawn controlled by winner;
+- a delayed post-event world transition.
+
+The 72-hour delay is not merely a cosmetic countdown. It means the game must preserve a post-match state before the final merge happens.
+
+### KingofLords version
+
+For offline campaign:
+- faction-vs-faction chapter;
+- score from objectives such as fortress occupation, enemy defeat, resource recovery and monster hunt;
+- result is settled at event end;
+- losing faction can be absorbed, displaced, or become a later campaign ally/enemy;
+- delayed transition event has a stored timestamp;
+- no region merge occurs until the transition job settles;
+- all outstanding marches and rewards are handled before faction state is changed.
+
+This is a useful narrative/progression mechanic, not an online server requirement.
+
+## 84. Live event schedule is content data, not core simulation code
+
+The current third-party Event Calendar shows recurring schedules, live countdowns and upcoming event cycles. It explicitly tracks multiple events with different frequencies and warns implicitly that event timing is mutable.
+
+Source: [Lords Tools — Event Calendar](https://lordstools.com/event-calendar).
+
+### KingofLords architecture
+
+Store event definitions separately:
+- event ID;
+- event calendar group;
+- recurrence expression or fixed schedule;
+- duration;
+- entry requirements;
+- objective set;
+- reward table version;
+- ruleset version;
+- fallback state if disabled.
+
+The event runtime should load definitions, not contain a long switch statement tied to hard-coded dates.
+
+### Offline scheduling
+
+The offline test build should:
+- derive the local event state from stored timestamps;
+- show next start and end;
+- settle event end on application open;
+- preserve completed score before applying a new event definition;
+- support catch-up grace;
+- avoid daily-reset exploit loops;
+- treat system clock manipulation as a known single-player limitation.
+
+---
+
+# PART XXI — SECOND-PASS DATA CONTRACTS AND TEST CASES
+
+## 85. Modifier stacking contract
+
+Every modifier must declare a stacking policy. Use these explicit types:
+1. Flat additive;
+2. Percentage additive;
+3. Multiplicative;
+4. Highest-only within group;
+5. Exclusive choice;
+6. Conditional override;
+7. Snapshot-only.
+
+A stat evaluation must output:
+- base value;
+- ordered modifier list;
+- skipped modifiers with reason;
+- intermediate values;
+- clamped final value;
+- source context.
+
+### Required examples
+
+- Construction equipment should not buff Monster Hunt damage.
+- A leader-only battle bonus should not apply when the Leader is absent.
+- A Wonder-only artifact must not buff a normal NPC camp battle.
+- Battle Fury bonus must not apply during a mode that explicitly suppresses Fury.
+- A temporary boost must not remain active after expiration.
+- A Familiar skill must not be counted both as an account passive and deployed army talent.
+- Research effect must apply only to its target unit family.
+- Castle skin visual state must not automatically enable a stat bonus if the game separates equipped appearance from active bonus.
+- Multiple percentage bonuses must follow the declared stacking group.
+- Clamp must happen after modifiers at the documented stage, not in random UI code.
+
+## 86. Activity/job snapshot contract
+
+A job records the rules that matter when it starts:
+- base cost;
+- paid cost;
+- base time;
+- applied time modifiers;
+- starting stats;
+- ruleset version;
+- start and finish time.
+
+The system must declare whether a later change affects an active job:
+- equipment change;
+- research completion;
+- building level change;
+- temporary boost expiry;
+- event bonus start/end;
+- account level change;
+- region change.
+
+For each job type, choose one policy and test it. Do not mix dynamic and snapshot rules accidentally.
+
+## 87. Reward and claim contract
+
+All reward-producing systems must use a unique result or claim ID.
+
+Reward pipeline:
+1. activity resolves;
+2. result object is persisted;
+3. reward list is calculated;
+4. reward transaction is recorded;
+5. item/resource balances are updated;
+6. quest/event counters are emitted;
+7. claim state is finalized;
+8. UI animation is allowed to play.
+
+If the app crashes after step 4, reopening must not grant the reward again. If the app crashes before step 4, the activity must be safely re-resolved or rolled back.
+
+This applies to:
+- battle;
+- gathering;
+- monster hunt;
+- Hero Stage;
+- sweep;
+- quest;
+- event;
+- arena;
+- merchant;
+- chest;
+- migration/region transition.
+
+## 88. Additional regression tests — second pass
+
+### Rally and battle authority
+- [ ] Rally participant troops are locked after the declared join cutoff.
+- [ ] Rally captain stats are used only where the selected battle mode says so.
+- [ ] Contributor stats do not leak into a captain-authoritative coalition.
+- [ ] Coalition capacity uses the right Battle Hall/command snapshot.
+- [ ] Rally includes no more than configured participant count.
+- [ ] One contribution cannot be inserted twice.
+- [ ] A target that despawns before dispatch cancels safely.
+- [ ] AI participant units return after failed/aborted rally.
+- [ ] Same battle snapshot and seed resolve identically.
+
+### Formation and troop stacks
+- [ ] All six reference formation patterns have a documented original equivalent.
+- [ ] Formation geometry matches simulator front-line order.
+- [ ] Empty frontline cell has deterministic fallback.
+- [ ] Wedge layout does not silently convert to Phalanx.
+- [ ] Mixed troop tiers keep separate stats and casualty counts.
+- [ ] Grouped troop simulation does not instantiate one entity per soldier.
+- [ ] Troop tier order is preserved in casualty settlement.
+- [ ] Drill mode does not spend resources or cause permanent casualties.
+
+### Hero stage and stamina
+- [ ] Hero Stage lineup contains no duplicate hero.
+- [ ] Normal/Elite/Challenge unlock logic is data-driven.
+- [ ] Crown result uses visible survival/objective rules.
+- [ ] Sweep requires a qualifying previous clear.
+- [ ] Sweep uses the correct stamina pool.
+- [ ] Sweep rewards are not guaranteed beyond the declared table.
+- [ ] Hero EXP overflow at cap is handled.
+- [ ] Stage first-clear reward has one unique claim ID.
+- [ ] Hero death prevents later ability activation.
+- [ ] Battle timeout settles one unambiguous result.
+
+### Familiar and companion
+- [ ] Companion level respects player-level cap if enabled.
+- [ ] Gym assignment respects training slot count.
+- [ ] Hero assigned to Gym cannot be double-booked where exclusivity applies.
+- [ ] Pact reward is settled once.
+- [ ] Duplicate Familiar converts according to a versioned rule.
+- [ ] Rune and Fragment balances are not conflated.
+- [ ] Anima is not accidentally treated as an item stack.
+- [ ] Elder requirement gates only the relevant skills.
+- [ ] Five Familiar battle slots cannot be exceeded.
+- [ ] Skillstone effect is applied once.
+- [ ] Army Talent triggers on a condition only once.
+- [ ] Companion support cooldown persists correctly.
+
+### Gear, Jewels, Relics
+- [ ] Leader-absent battle state removes only Leader-dependent stats.
+- [ ] Economy set does not affect battle stats unless a modifier explicitly says so.
+- [ ] Gear preset with a missing item fails safely.
+- [ ] Accessory slot unlock updates existing presets.
+- [ ] Jewels and Sigils have separate slot rules.
+- [ ] Duplicate Jewel rule is validated on the equipment item.
+- [ ] Jewel fusion consumes four exact inputs if using the chosen KingofLords recipe.
+- [ ] Removal/refund policy is consistent.
+- [ ] Relic set milestones do not stack accidentally.
+- [ ] Battle Fury/Wonder/Leader conditions are evaluated from battle context.
+
+### Economy, gather and time
+- [ ] Food consumption is segmented at troop-count change timestamps.
+- [ ] Negative food follows the declared policy.
+- [ ] Gathering rate and carry capacity are independent.
+- [ ] Node level affects stock/rate/reward according to its definition.
+- [ ] A node's material drop table is seeded and versioned.
+- [ ] A depleted node cannot award a second batch.
+- [ ] Resource overflow is explicit.
+- [ ] Time rollback cannot reverse already-settled rewards.
+- [ ] Event start/end at the same timestamp as a job follows one declared order.
+
+### Modes and special events
+- [ ] Darknest-style mode uses its own minimum party rule.
+- [ ] Darknest-style mode uses a declared PvE casualty policy.
+- [ ] Failed stronghold resets state according to its ruleset.
+- [ ] Guild Expedition/Frontier mode uses a separate healing multiplier.
+- [ ] Leaving a special battleground follows explicit re-entry policy.
+- [ ] Territory score distinguishes first capture and continuous occupation.
+- [ ] Individual contribution points are separate from faction territory points.
+- [ ] Delayed faction merge only happens after its timestamp.
+- [ ] Before region merge, outstanding marches/rewards are settled.
+- [ ] Event schedule edits do not corrupt active event snapshots.
+
+**Second-pass regression additions:** 68 checks.  
+**Combined acceptance checklist target:** 220 checks across both documents' detailed audit matrices (check counts are editorial counts and will be validated before code test suites are created).
+
+---
+
+# PART XXII — SOURCE REGISTER ADDITIONS
+
+71. [IGG Official Darknests Guide](https://lordsmobile.igg.com/project/game_tool/index.php?action=play_content&cate=5) — official historical guide: guild requirement, rally participant minimum, rally wait choices, Shield/Battle Fury exception and Dark Essence reward.
+72. [Lords Mobile Wiki — Rally](https://lordsmobile.fandom.com/wiki/Rally) — coalition participant cap, join timer, captain authority and no-recall behavior.
+73. [Lords Mobile Wiki — Battle Hall](https://lordsmobile.fandom.com/wiki/Battle_Hall) — rally capacity, captain stat use, battalions and building requirements.
+74. [Lords Mobile Wiki — Army Lineup](https://lordsmobile.fandom.com/wiki/Army_Lineup) — six frontline layouts and Drill.
+75. [Official-origin Heroes Guide republished by LordsMobile.org](https://lordsmobile.org/the-easiest-way-to-get-and-improve-your-heroes/) — wave structure, stamina and ultimate MP in a historical guide.
+76. [Lords Mobile Wiki — Stamina](https://lordsmobile.fandom.com/wiki/Stamina) — stamina cap, regeneration, stage cost and modifiers; community documentation.
+77. [Official IGG Heroes Guide](https://lordsmobile.igg.com/project/game_tool/index.php?action=play_content&cate=1) — hero categories and economy/military boost roles; published 15 April 2019.
+78. [Official IGG Equipment Guide](https://lordsmobile.igg.com/project/game_tool/index.php?action=play_content&cate=3) — different gear loadouts for construction, research, gold production, hunting, familiar and troop categories; published 15 April 2019.
+79. [Lords Mobile Wiki — Familiars](https://lordsmobile.fandom.com/wiki/Familiars) — Familiar research tree and progression requirements.
+80. [Lords Mobile Wiki — Familiar](https://lordsmobile.fandom.com/wiki/Familiar) — Elder awakening, army talents, five battle slots and trigger behavior.
+81. [Familiar System FAQ](https://lordsmobile.org/familiar-system-faq/) — four Familiar buildings, Anima, Pact, Rune, Fragment, Skillstone, Gym and Hatchling/Adult/Elder.
+82. [Lords Mobile Wiki — Hero Stage](https://lordsmobile.fandom.com/wiki/Hero_Stage) — Normal, Elite, Challenge, crown, stamina and Sweep behavior.
+83. [Lords Mobile Wiki — Infirmary](https://lordsmobile.fandom.com/wiki/Infirmary) — casualty recovery by battle context and capacity.
+84. [Lords Mobile Wiki — Farm](https://lordsmobile.fandom.com/wiki/Farm) — production, storage cap and food-negative behavior.
+85. [IGG Official Jewels Guide](https://lordsmobile.igg.com/project/game_tool/index.php?action=play_content&cate=6) — Jewel grade, fusion/division, equipment sockets and Sigil distinction; published 15 April 2019.
+86. [Lords Atlas — Artifacts Guide](https://lordsmobile.win/en/guides/artifacts-guide) — modern artifact catalogue snapshot, distinct condition flags and multi-track progression; third-party.
+87. [Lords Atlas — Guild Expedition: Sandstorm](https://lordsmobile.win/en/guides/guild-expedition) — community report from announced screenshots dated 25 November 2026; separate event points, Pioneer Points, eligibility and division context.
+88. [Lords Tools — Event Calendar](https://lordstools.com/event-calendar) — community-tracked recurring event schedule, with current countdowns and caveat that schedules can change.
+89. [Top Game Strategies — Hero Stages Guide](https://topgamestrategies.com/games/lords-mobile/beginner-to-pro/lords-mobile-hero-stages-unlocking-heroes-guide) — updated 31 August 2026; stamina planning, medal targeting and Sweep strategy.
+90. [Lords Mobile Attack Guide (2026)](https://topgamestrategies.com/guide/lords-mobile-attack-guide-2026) — modern community explanation of Phalanx/Wedge frontlines and matchup context.
+91. [Lords Mobile Official Google Play listing](https://play.google.com/store/apps/details?id=com.igg.android.lordsmobile) — current store snapshot: Kingdom Reckoning and Guild Expedition: Desert Storm rule summaries, updated November 2026.
+92. [Lords Mobile Official Apple App Store listing](https://apps.apple.com/us/app/lords-mobile-kingdom-wars/id1071976327) — current-facing event summary for Kingdom Reckoning and Desert Storm.
+93. [IGG Official Game Tips Hub](https://lordsmobile.igg.com/project/game_tool/) — official categories and calculators.
+94. [Lords Mobile Wiki — Resource Tile](https://lordsmobile.fandom.com/wiki/Resource_Tile) — tile level, gathering rates and material grade context.
+95. [Let's Talk About Proper Way To Build Troops](https://lordsmobile.org/lets-talk-about-proper-way-to-build-troops/) — historical troop squad/tier order explanation.
+96. [Codashop Indonesia — Lords Mobile FAQ](https://news.codashop.com/id/lords-mobile-10-frequently-asked-questions/) — historical FAQ about food-negative accounts and troop survival.
+
+---
+
+## Updated second-pass audit conclusion
+
+The second pass identifies mechanics that materially change architecture: rally leadership/stat ownership, actual formation geometry, troop stack/tier allocation, separate energy pools, Familiar growth and battle awakening, context-dependent gear/artifact bonuses, special PvE casualty handling, and event-specific world rules.
+
+These are added as explicit KingofLords data contracts and regression cases. The numbers and content from Lords Mobile remain references only. KingofLords will use original names, rules, assets, balances and progression.
+
+**No playable code has been tested yet.** This document is a deeper specification, not a bug-free certification. Implementation should begin only after the selected rules are converted into stable data definitions and executable tests.
