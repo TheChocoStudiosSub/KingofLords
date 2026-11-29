@@ -22,7 +22,7 @@
 
 ## Audit coverage
 
-The deep reference audit now contains **28 parts, 103 numbered sections, 134 source entries, and 220 regression checks across 5,357 lines**. It includes five research passes covering:
+The deep reference audit now contains **28 parts, 103 numbered sections, 134 source entries, and 220 regression checks across 5,364 lines**. It includes five research passes covering:
 - city/economy, buildings, research, troops, formations and battle;
 - Heroes, Familiars, equipment, jewels, artifacts and Armaments;
 - world map, gathering, monster hunt, Darknests and casualty policies;
