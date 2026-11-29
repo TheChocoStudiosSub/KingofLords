@@ -65,7 +65,8 @@ export function getProductionRates(state: GameState): ResourceAmounts {
   for (const research of Object.values(RESEARCH)) {
     if (!research.productionResource || !research.productionBonusPercent) continue;
     const level = state.researchLevels[research.id];
-    rates[research.productionResource] *= 1 + (level * research.productionBonusPercent) / 100;
+    const multiplier = 1 + (level * research.productionBonusPercent) / 100;
+    rates[research.productionResource] = Math.round(rates[research.productionResource] * multiplier * 1_000_000) / 1_000_000;
   }
   return rates;
 }
