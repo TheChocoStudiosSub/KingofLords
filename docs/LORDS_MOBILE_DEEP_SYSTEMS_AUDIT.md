@@ -3162,23 +3162,30 @@ Small features that make the reference game's dense interface manageable:
 
 # PART XVII — CURRENT LIVE FEATURES AND VERSION DRIFT
 
-## 65. Current official store snapshot
+## 65. Current product description and version-specific feature snapshot
 
-The Google Play listing available at the audit date describes:
+### Google Play broad product description
+
+The Google Play page fetched on 30 November 2026 displays metadata updated 31 July 2026 and visible Transformers collaboration text. Its broad feature description confirms:
 - four troop types;
 - six troop formations;
-- a five-hero RPG-style campaign;
-- artifacts;
-- guild alliances and warfare;
+- a five-Hero RPG-style campaign;
+- Artifact Hall;
 - Guild Expedition as Guild-vs-Guild territory expansion;
 - troops not perishing in that special battleground;
-- a 2026 event called Kingdom Reckoning, introduced in the version history indexed around October 2026;
-- a one-versus-one Kingdom Clash with quests and territory rewards;
-- a trial Guild Expedition variant called Desert Storm, whose version 2.210 release notes (November 2026) describe four guilds per group and a 60-minute duration;
-- a rule that leaving that Desert Storm trial prevents re-entry and restores wounded troops, traps and Castle Wall, according to the version 2.210 release notes;
-- a 90% reduction in healing cost/time for that trial.
+- guild alliances, competitive events and online multiplayer;
+- animated 3D battles;
+- internet connection required.
 
-These are current store-description facts as shown at audit time, not a guarantee those exact rules apply to every mode or future event.
+Source: [Google Play — Lords Mobile](https://play.google.com/store/apps/details?id=com.igg.android.lordsmobile). This page's visible update metadata is not a November 2026 update.
+
+### Later version-specific event notes
+
+Kingdom Reckoning and Guild Expedition: Desert Storm are tracked through version-history/release-note sources, not the visible Google Play product-description block:
+- Kingdom Reckoning: version-history notes describe a 1-vs-1 Kingdom Clash mode, objective scoring across Wonders, enemy troops/traps, gathering and hunting, Gem Lodes for the winner, and a delayed defeated-Kingdom merge.
+- Guild Expedition: Desert Storm: version 2.210 release notes describe four guilds per group, a 60-minute battle, all regions available at the start, Pioneer Point scoring, 90% healing cost/time reduction, no re-entry after leaving, and restoration of wounded troops, damaged traps and Castle Wall on exit.
+
+Sources: [Apple App Store — version history](https://apps.apple.com/us/app/lords-mobile-kingdom-wars/id1071976327), [AppDashboard version history mirror](https://appdashboard.app/app/com.igg.android.lordsonline_tw). The latter is a third-party mirror; confirm live event details in-client.
 
 ### KingofLords design lesson
 
