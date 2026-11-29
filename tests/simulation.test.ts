@@ -11,8 +11,9 @@ function startFarmUpgrade(state: GameState, startedAt = BASE_TIME): GameState {
 }
 
 test("new game starts with one instance of every first-slice building", () => {
-  const state = createNewGame(BASE_TIME); assert.equal(state.buildings.length, Object.keys(BUILDINGS).length);
-  assert.equal(state.lastSimulatedAt, BASE_TIME); assert.equal(state.construction, null); assert.equal(state.resources.food, 720);
+  const state = createNewGame(BASE_TIME);
+  assert.equal(state.buildings.length, Object.keys(BUILDINGS).length); assert.equal(state.lastSimulatedAt, BASE_TIME);
+  assert.equal(state.construction, null); assert.equal(state.resources.food, 720);
 });
 
 test("production accrues from timestamps and preserves fractional remainder", () => {
@@ -22,6 +23,12 @@ test("production accrues from timestamps and preserves fractional remainder", ()
   assert.equal(oneSecond.resources.food, 720); assert.ok(Math.abs(oneSecond.productionRemainder.food - 0.05) < 1e-9);
   const twoSeconds = advanceTime(oneSecond, BASE_TIME + 2_000).state;
   assert.equal(twoSeconds.resources.food, 720); assert.ok(Math.abs(twoSeconds.productionRemainder.food - 0.1) < 1e-9);
+});
+
+test("floating-point rounding never stores a negative production remainder", () => {
+  const state = createNewGame(BASE_TIME); state.productionRemainder.food = 0.9999499999999999;
+  const result = advanceTime(state, BASE_TIME + 1_000).state;
+  assert.ok(result.productionRemainder.food >= 0); assert.ok(result.productionRemainder.food < 1);
 });
 
 test("production stops at capacity and clears unused fractional production", () => {
