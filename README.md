@@ -28,4 +28,4 @@
 
 ## Current status
 
-**Reference audit documented.** The deep audit covers 19 parts, 66 numbered system sections, 70 source entries, and 152 regression checks. This is a design specification, not proof that the game is bug-free: no playable game implementation has been committed yet. The next milestone is a vertical slice proving city rendering, resource production, construction timers, save/load, and offline progression.
+**Reference audit expanded.** The deep audit now covers 22 parts, 89 numbered sections, 96 source entries, and 220 regression checks across 4,347 lines. The second pass adds rally stat authority, formation geometry, troop tier allocation, Hero Stage progression, separate stamina pools, Familiar awakening, conditional gear/artifact effects, special battle policies, and current 2026 event rules. This is a design specification, not proof that the game is bug-free: no playable game implementation has been committed yet. The next milestone is a vertical slice proving city rendering, resource production, construction timers, save/load, and offline progression.
