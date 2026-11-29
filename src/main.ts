@@ -5,8 +5,9 @@ import {
 import { getUpgradeQuote, beginUpgrade } from "./domain/construction.ts";
 import { getResearchQuote, beginResearch } from "./domain/research.ts";
 import { getTrainingQuote, beginTraining } from "./domain/troops.ts";
+import { FORMATIONS, PRACTICE_DEFENDER, resolveBattle } from "./domain/battle.ts";
 import { advanceTime } from "./domain/simulation.ts";
-import { RESEARCH_IDS, TROOP_IDS, type GameState, type ResearchId, type ResourceId, type TroopId } from "./domain/model.ts";
+import { RESEARCH_IDS, TROOP_IDS, type BattleMode, type FormationId, type GameState, type ResearchId, type ResourceId, type TroopCounts, type TroopId } from "./domain/model.ts";
 import { loadGame, saveGame, type SaveStorage } from "./infrastructure/save.ts";
 import { CityRenderer } from "./render/cityRenderer.ts";
 
@@ -35,6 +36,7 @@ const elements = {
   cityView: document.querySelector<HTMLElement>("#city-view"),
   researchView: document.querySelector<HTMLElement>("#research-view"),
   armyView: document.querySelector<HTMLElement>("#army-view"),
+  battleView: document.querySelector<HTMLElement>("#battle-view"),
 };
 for (const [name, element] of Object.entries(elements)) if (!element) throw new Error(`Elemen UI hilang: ${name}`);
 
@@ -55,7 +57,9 @@ const storageResult = acquireStorage(), storage = storageResult.storage, now = D
 const loaded = loadGame(storage);
 let state: GameState;
 let selectedBuildingId = "building-keep";
-let activeTab: "city" | "research" | "army" = "city";
+let activeTab: "city" | "research" | "army" | "battle" = "city";
+let selectedFormation: FormationId = "balanced-line";
+let battleMode: BattleMode = "drill";
 let selectedTroopId: TroopId = "infantry";
 let trainingQuantity = 10;
 let noticeTimer = 0;
@@ -184,10 +188,88 @@ function renderArmy(): void {
   const resourceMarkup = quote ? `<div class="cost-grid training-cost">${renderCostItems(quote.cost)}</div>` : `<div class="node-locked-note">${capacity < 1 ? "Barracks belum tersedia." : "Jumlah melewati kapasitas batch atau batas inventori."}</div>`;
   elements.armyView!.innerHTML = `<section class="selection-card feature-section"><div class="section-label">BARRACKS · TROOP TRAINING</div><div class="feature-heading"><div><h2>Army Muster</h2><p>Batch capacity: ${capacity} units · one training queue</p></div><span class="feature-badge">LOCAL GARRISON</span></div><div class="troop-roster">${troopCards}</div><div class="queue-panel"><div class="section-label">TRAINING QUEUE</div>${trainingQueue}</div><div class="divider"></div><div class="section-label">TRAIN NEW UNITS</div><div class="training-controls"><label>UNIT TYPE<select id="troop-select">${TROOP_IDS.map((id) => `<option value="${id}" ${id === selectedTroopId ? "selected" : ""}>${TROOPS[id].name} · ${TROOPS[id].category}</option>`).join("")}</select></label><label>QUANTITY<input id="training-quantity" type="number" min="1" max="${capacity}" step="1" value="${trainingQuantity}" /></label></div><div class="training-quote"><div class="duration-line"><span>TRAINING TIME</span><strong>${quote ? formatDuration(quote.durationMs) : "—"}</strong></div>${resourceMarkup}</div><button class="primary-button training-button" type="button" id="start-training" ${disabled ? "disabled" : ""}>${job ? "QUEUE OCCUPIED" : !canAfford ? "RESOURCE KURANG" : "TRAIN TROOPS"}<span>⚔</span></button><p class="action-note">Military Doctrine mengurangi durasi batch baru. Pasukan masuk ke roster setelah pelatihan selesai.</p></section>`;
 }
+function sumTroops(counts: TroopCounts): number {
+  return TROOP_IDS.reduce((sum, id) => sum + counts[id], 0);
+}
+function renderBattle(): void {
+  const available = sumTroops(state.troops);
+  const wounded = sumTroops(state.woundedTroops);
+  const formation = FORMATIONS[selectedFormation];
+  const formationOptions = Object.values(FORMATIONS).map(item =>
+    `<option value="${item.id}" ${item.id === selectedFormation ? "selected" : ""}>${item.name}</option>`
+  ).join("");
+  const troopRows = TROOP_IDS.map(id => `
+    <div class="battle-roster-row">
+      <span class="troop-mark">${TROOPS[id].symbol}</span>
+      <strong>${TROOPS[id].name}</strong>
+      <span>READY <b>${formatResourceAmount(state.troops[id])}</b></span>
+      <span>WOUNDED <b>${formatResourceAmount(state.woundedTroops[id])}</b></span>
+    </div>`
+  ).join("");
+  const defenderCounts = PRACTICE_DEFENDER;
+  const defenderRows = TROOP_IDS.map(id => `<span>${TROOPS[id].name} <b>${defenderCounts[id]}</b></span>`).join("");
+  let reportMarkup = `<div class="empty-queue battle-empty"><span>⚔</span><strong>Belum ada laporan pertempuran</strong><small>Siapkan pasukan lalu jalankan drill pertama.</small></div>`;
+  const report = state.battleReports[state.battleReports.length - 1];
+  if (report) {
+    const winner = report.winner === "attacker" ? "KEMENANGAN" : report.winner === "defender" ? "KEKALAHAN" : "SERI";
+    const winnerClass = report.winner === "attacker" ? "victory" : report.winner === "defender" ? "defeat" : "draw";
+    const rows = TROOP_IDS.map(id => {
+      const side = report.attacker;
+      const simulated = side.simulatedWounded[id] + side.simulatedDead[id];
+      return `<tr><td>${TROOPS[id].name}</td><td>${side.initial[id]}</td><td>${simulated}</td><td>${side.settledWounded[id]}</td><td>${side.settledDead[id]}</td></tr>`;
+    }).join("");
+    const settlementNote = report.mode === "drill"
+      ? "DRILL: seluruh pasukan asli dikembalikan. Korban pada tabel hanya simulasi, tidak mengurangi roster."
+      : "FIELD: korban luka masuk reserve dan tidak dapat dikirim ulang. Sebagian korban gugur permanen; kelebihan di atas kapasitas reserve juga menjadi kehilangan. Pemulihan menunggu fitur Infirmary.";
+    reportMarkup = `
+      <div class="battle-report-card">
+        <div class="report-topline"><span class="section-label">BATTLE REPORT · ${report.id}</span><span class="report-mode">${report.mode === "drill" ? "SAFE DRILL" : "FIELD SKIRMISH"}</span></div>
+        <div class="report-formation">${FORMATIONS[report.formation].name} vs ${FORMATIONS[report.defenderFormation].name}<small>SEED ${report.seed}</small></div>
+        <div class="report-result ${winnerClass}"><strong>${winner}</strong><span>${report.rounds} ronde · ${new Date(report.occurredAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}</span></div>
+        <div class="report-metrics">
+          <div><small>DAMAGE DIBERIKAN</small><strong>${formatResourceAmount(report.attackerDamage)}</strong></div>
+          <div><small>DAMAGE DITERIMA</small><strong>${formatResourceAmount(report.defenderDamage)}</strong></div>
+          <div><small>SURVIVOR SIMULASI</small><strong>${formatResourceAmount(sumTroops(report.attacker.survivors))}</strong></div>
+          <div><small>WOUNDED AKTUAL</small><strong>${formatResourceAmount(sumTroops(report.attacker.settledWounded))}</strong></div>
+        </div>
+        <div class="report-table-wrap"><table class="report-table"><thead><tr><th>UNIT</th><th>KIRIM</th><th>SIM. LOSS</th><th>WOUND</th><th>DEAD</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="report-settlement-note">${settlementNote}</p>
+        <div class="battle-timeline">${report.timeline.map(line => `<p>${line}</p>`).join("")}</div>
+      </div>`;
+  }
+  elements.battleView!.innerHTML = `
+    <section class="selection-card feature-section">
+      <div class="section-label">TACTICAL COMMAND · BATTLE ENGINE</div>
+      <div class="feature-heading"><div><h2>Battle Command</h2><p>Simulasi lokal deterministik · tanpa koneksi server</p></div><span class="feature-badge">RULESET 0.1</span></div>
+      <div class="battle-overview">
+        <div><small>READY ARMY</small><strong>${formatResourceAmount(available)}</strong></div>
+        <div><small>WOUNDED RESERVE</small><strong>${formatResourceAmount(wounded)}</strong></div>
+        <div><small>REPORTS SAVED</small><strong>${state.battleReports.length}</strong></div>
+      </div>
+      <div class="section-label battle-subhead">YOUR FORMATION</div>
+      <div class="training-controls battle-controls">
+        <label>FORMATION<select id="battle-formation">${formationOptions}</select></label>
+        <label>BATTLE MODE<select id="battle-mode"><option value="drill" ${battleMode === "drill" ? "selected" : ""}>Safe Drill</option><option value="field" ${battleMode === "field" ? "selected" : ""}>Field Skirmish</option></select></label>
+      </div>
+      <div class="formation-description"><strong>${formation.name}</strong><span>${formation.description}</span></div>
+      <div class="formation-slots">${TROOP_IDS.map(id => `<div><small>${formation.slots[id].rank.toUpperCase()}</small><b>${TROOPS[id].name}</b></div>`).join("")}</div>
+      <div class="section-label battle-subhead">READY GARRISON</div>
+      <div class="battle-roster">${troopRows}</div>
+      <div class="section-label battle-subhead">AI OPPONENT · SCOUT REPORT</div>
+      <div class="enemy-roster">${defenderRows}</div>
+      <p class="action-note">${battleMode === "drill" ? "Mode drill aman. Semua pasukan ready dikirim untuk simulasi; hasilnya tidak mengurangi roster asli." : "Semua pasukan ready dikirim. Field skirmish berisiko: wounded belum bisa dipulihkan sampai fitur Infirmary tersedia."}</p>
+      <button class="primary-button battle-launch" id="start-battle" type="button" ${available < 1 ? "disabled" : ""}>START BATTLE <span>⚔</span></button>
+    </section>
+    <section class="selection-card feature-section battle-report-section">
+      <div class="section-label">AFTER ACTION REPORT</div>
+      ${reportMarkup}
+    </section>`;
+}
 function renderTabs(): void {
   elements.cityView!.hidden = activeTab !== "city";
   elements.researchView!.hidden = activeTab !== "research";
   elements.armyView!.hidden = activeTab !== "army";
+  elements.battleView!.hidden = activeTab !== "battle";
   for (const button of elements.panelTabs!.querySelectorAll<HTMLButtonElement>("[data-tab]")) {
     const active = button.dataset.tab === activeTab;
     button.classList.toggle("active", active);
@@ -203,6 +285,7 @@ function render(): void {
   renderEconomy();
   renderResearch();
   renderArmy();
+  renderBattle();
   elements.lastSaved!.textContent = state.lastSavedAt > 0
     ? `Save ${new Date(state.lastSavedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`
     : "Belum disimpan";
@@ -233,8 +316,8 @@ function tick(): void {
 elements.panelTabs!.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
   const button = event.target.closest<HTMLButtonElement>("[data-tab]");
-  if (!button || !["city", "research", "army"].includes(button.dataset.tab ?? "")) return;
-  activeTab = button.dataset.tab as "city" | "research" | "army";
+  if (!button || !["city", "research", "army", "battle"].includes(button.dataset.tab ?? "")) return;
+  activeTab = button.dataset.tab as "city" | "research" | "army" | "battle";
   render();
 });
 elements.upgradeButton!.addEventListener("click", () => {
@@ -271,6 +354,21 @@ elements.armyView!.addEventListener("click", (event) => {
   const result = beginTraining(state, selectedTroopId, trainingQuantity, actionTime);
   if (!result.ok) { showNotice(result.reason); render(); return; }
   state = result.state; persist(); showNotice(`Training ${trainingQuantity} ${TROOPS[selectedTroopId].name} started.`);
+});
+elements.battleView!.addEventListener("change", (event) => {
+  if (!(event.target instanceof HTMLSelectElement)) return;
+  if (event.target.id === "battle-formation" && event.target.value in FORMATIONS) selectedFormation = event.target.value as FormationId;
+  if (event.target.id === "battle-mode" && (event.target.value === "drill" || event.target.value === "field")) battleMode = event.target.value;
+  render();
+});
+elements.battleView!.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  if (!event.target.closest<HTMLButtonElement>("#start-battle")) return;
+  const result = resolveBattle(state, selectedFormation, battleMode, Date.now());
+  if (!result.ok) { showNotice(result.reason); render(); return; }
+  state = result.state;
+  persist();
+  showNotice(result.report.winner === "attacker" ? "Pertempuran dimenangkan. Laporan disimpan." : "Pertempuran selesai. Periksa laporan hasil dan korban.");
 });
 elements.saveButton!.addEventListener("click", () => persist(true));
 window.addEventListener("beforeunload", () => { try { state = saveGame(state, storage, Date.now()); } catch { /* Preserve the last valid save. */ } });

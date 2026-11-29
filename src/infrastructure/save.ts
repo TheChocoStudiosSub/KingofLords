@@ -1,5 +1,5 @@
-import { BUILDINGS, MAX_TROOP_STACK, RESEARCH } from "../domain/definitions.ts";
-import { BUILDING_IDS, RESOURCE_IDS, RESEARCH_IDS, TROOP_IDS, type GameState } from "../domain/model.ts";
+import { BUILDINGS, MAX_BATTLE_REPORTS, MAX_BATTLE_ROUNDS, MAX_TROOP_STACK, RESEARCH } from "../domain/definitions.ts";
+import { BUILDING_IDS, RESOURCE_IDS, RESEARCH_IDS, TROOP_IDS, type GameState, type TroopCounts } from "../domain/model.ts";
 
 const CURRENT_KEY = "kingoflords.save.current";
 const BACKUP_KEY = "kingoflords.save.backup";
@@ -9,6 +9,7 @@ export type LoadResult =
   | { kind: "backup"; state: GameState; message: string }
   | { kind: "empty" }
   | { kind: "invalid"; message: string };
+
 function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null && !Array.isArray(value); }
 function isFiniteNonNegative(value: unknown): value is number { return typeof value === "number" && Number.isFinite(value) && value >= 0; }
 function isNonNegativeInteger(value: unknown): value is number { return Number.isSafeInteger(value) && (value as number) >= 0; }
@@ -22,9 +23,43 @@ function validateTimedJob(value: unknown, lastSimulatedAt: number): value is Rec
     && (value.durationMs as number) > 0 && value.completesAt === (value.startedAt as number) + (value.durationMs as number)
     && (value.startedAt as number) <= lastSimulatedAt && hasOnlyResourceCosts(value.cost);
 }
+function validateTroopCounts(value: unknown): value is TroopCounts {
+  if (!isRecord(value)) return false;
+  return TROOP_IDS.every(id => isNonNegativeInteger(value[id]) && value[id] <= MAX_TROOP_STACK);
+}
+function validateBattleSide(value: unknown, mode: "drill" | "field"): boolean {
+  if (!isRecord(value)) return false;
+  const keys = ["initial", "survivors", "simulatedWounded", "simulatedDead", "settledWounded", "settledDead"] as const;
+  for (const key of keys) if (!validateTroopCounts(value[key])) return false;
+  const initial = value.initial as TroopCounts, survivors = value.survivors as TroopCounts;
+  const wounded = value.simulatedWounded as TroopCounts, dead = value.simulatedDead as TroopCounts;
+  const settledWounded = value.settledWounded as TroopCounts, settledDead = value.settledDead as TroopCounts;
+  for (const id of TROOP_IDS) {
+    if (survivors[id] + wounded[id] + dead[id] !== initial[id]) return false;
+    if (settledWounded[id] + settledDead[id] > initial[id]) return false;
+    if (mode === "drill" && (settledWounded[id] !== 0 || settledDead[id] !== 0)) return false;
+    if (mode === "field" && (settledWounded[id] > wounded[id] + Math.floor(dead[id] * 0.45)
+      || settledWounded[id] + settledDead[id] !== wounded[id] + dead[id])) return false;
+  }
+  return true;
+}
+function validateBattleReport(value: unknown): value is BattleReport {
+  if (!isRecord(value) || typeof value.id !== "string" || value.id.length < 1 || value.id.length > 100) return false;
+  if (!isNonNegativeInteger(value.seed) || value.seed > 0xffff_ffff || !isNonNegativeInteger(value.occurredAt)) return false;
+  if (value.mode !== "drill" && value.mode !== "field") return false;
+  const formations = ["balanced-line", "defensive-phalanx", "breakthrough-wedge"];
+  if (!formations.includes(String(value.formation)) || !formations.includes(String(value.defenderFormation))) return false;
+  if (!["attacker", "defender", "draw"].includes(String(value.winner))) return false;
+  if (!isNonNegativeInteger(value.rounds) || value.rounds < 1 || value.rounds > MAX_BATTLE_ROUNDS) return false;
+  if (!isNonNegativeInteger(value.attackerDamage) || !isNonNegativeInteger(value.defenderDamage)) return false;
+  if (!validateBattleSide(value.attacker, value.mode) || !validateBattleSide(value.defender, "drill")) return false;
+  if (!Array.isArray(value.timeline) || value.timeline.length < 1 || value.timeline.length > 14
+    || !value.timeline.every(entry => typeof entry === "string" && entry.length <= 240)) return false;
+  return true;
+}
 
 export function validateGameState(value: unknown): value is GameState {
-  if (!isRecord(value) || value.schemaVersion !== 2) return false;
+  if (!isRecord(value) || value.schemaVersion !== 3) return false;
   if (!isRecord(value.player) || typeof value.player.id !== "string" || typeof value.player.name !== "string") return false;
   if (!isNonNegativeInteger(value.player.createdAt) || !isNonNegativeInteger(value.lastSimulatedAt) || !isNonNegativeInteger(value.lastSavedAt)) return false;
   if (!Array.isArray(value.buildings) || value.buildings.length !== BUILDING_IDS.length) return false;
@@ -43,10 +78,10 @@ export function validateGameState(value: unknown): value is GameState {
     ids.add(item.id); seenDefinitions.add(item.definitionId);
   }
   if (seenDefinitions.size !== BUILDING_IDS.length) return false;
-  const academy = value.buildings.find((item) => isRecord(item) && item.definitionId === "academy");
+  const academy = value.buildings.find(item => isRecord(item) && item.definitionId === "academy");
   if (!isRecord(academy) || !isNonNegativeInteger(academy.level)) return false;
 
-  if (!isRecord(value.researchLevels) || !isRecord(value.troops)) return false;
+  if (!isRecord(value.researchLevels) || !isRecord(value.troops) || !validateTroopCounts(value.woundedTroops)) return false;
   for (const researchId of RESEARCH_IDS) {
     const level = value.researchLevels[researchId];
     if (!isNonNegativeInteger(level) || level > RESEARCH[researchId].maxLevel) return false;
@@ -59,10 +94,9 @@ export function validateGameState(value: unknown): value is GameState {
 
   if (value.construction !== null) {
     const job = value.construction;
-    if (!validateTimedJob(job, value.lastSimulatedAt as number) || typeof job.buildingId !== "string" || !ids.has(job.buildingId)) return false;
-    if (!isNonNegativeInteger(job.targetLevel)) return false;
-    const target = value.buildings.find((item) => isRecord(item) && item.id === job.buildingId);
-    if (!target || !isRecord(target)) return false;
+    if (!validateTimedJob(job, value.lastSimulatedAt as number) || typeof job.buildingId !== "string" || !ids.has(job.buildingId) || !isNonNegativeInteger(job.targetLevel)) return false;
+    const target = value.buildings.find(item => isRecord(item) && item.id === job.buildingId);
+    if (!isRecord(target)) return false;
     const definition = BUILDINGS[target.definitionId as keyof typeof BUILDINGS];
     if (!definition || job.targetLevel !== (target.level as number) + 1 || job.targetLevel > definition.maxLevel) return false;
   }
@@ -79,18 +113,42 @@ export function validateGameState(value: unknown): value is GameState {
     const job = value.trainingJob;
     if (!validateTimedJob(job, value.lastSimulatedAt as number) || typeof job.troopId !== "string" || !(TROOP_IDS as readonly string[]).includes(job.troopId)) return false;
     if (!isNonNegativeInteger(job.quantity) || job.quantity < 1 || !isNonNegativeInteger(job.batchCapacitySnapshot) || job.quantity > job.batchCapacitySnapshot || job.batchCapacitySnapshot % 50 !== 0) return false;
-    const barracks = value.buildings.find((item) => isRecord(item) && item.definitionId === "barracks");
+    const barracks = value.buildings.find(item => isRecord(item) && item.definitionId === "barracks");
     if (!isRecord(barracks) || job.batchCapacitySnapshot > (barracks.level as number) * 50) return false;
     if ((value.troops[job.troopId] as number) + job.quantity > MAX_TROOP_STACK) return false;
+  }
+
+  if (!isNonNegativeInteger(value.battleSequence) || !Array.isArray(value.battleReports) || value.battleReports.length > MAX_BATTLE_REPORTS) return false;
+  const reportIds = new Set<string>();
+  for (const report of value.battleReports) {
+    if (!validateBattleReport(report) || reportIds.has(report.id)) return false;
+    reportIds.add(report.id);
   }
   return true;
 }
 
 function migrateSave(value: unknown): { state: unknown; migrated: boolean } | null {
   if (!isRecord(value)) return null;
-  if (value.schemaVersion === 2) return { state: value, migrated: false };
-  if (value.schemaVersion !== 1) return null;
-  return { migrated: true, state: { ...value, schemaVersion: 2, researchLevels: { agriculture: 0, forestry: 0, stonework: 0, metallurgy: 0, "military-doctrine": 0 }, researchJob: null, troops: { infantry: 0, ranged: 0, cavalry: 0, siege: 0 }, trainingJob: null } };
+  let state: Record<string, unknown> = { ...value };
+  let migrated = false;
+  if (state.schemaVersion === 1) {
+    state = {
+      ...state, schemaVersion: 2,
+      researchLevels: { agriculture: 0, forestry: 0, stonework: 0, metallurgy: 0, "military-doctrine": 0 },
+      researchJob: null, troops: { infantry: 0, ranged: 0, cavalry: 0, siege: 0 }, trainingJob: null,
+    };
+    migrated = true;
+  }
+  if (state.schemaVersion === 2) {
+    state = {
+      ...state, schemaVersion: 3,
+      woundedTroops: { infantry: 0, ranged: 0, cavalry: 0, siege: 0 },
+      battleSequence: 0, battleReports: [],
+    };
+    migrated = true;
+  }
+  if (state.schemaVersion !== 3) return null;
+  return { state, migrated };
 }
 function parseSave(serialized: string): { state: GameState; migrated: boolean } | null {
   try {
@@ -104,7 +162,7 @@ export function loadGame(storage: SaveStorage): LoadResult {
   if (current !== null) {
     const result = parseSave(current);
     if (result) {
-      if (result.migrated) { try { storage.setItem(CURRENT_KEY, JSON.stringify(result.state)); } catch { /* Keep migrated state in memory. */ } }
+      if (result.migrated) { try { storage.setItem(BACKUP_KEY, current); storage.setItem(CURRENT_KEY, JSON.stringify(result.state)); } catch { /* Keep migrated state in memory. */ } }
       return { kind: "current", state: result.state, migrated: result.migrated };
     }
   }

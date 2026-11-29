@@ -1,7 +1,7 @@
-# KingofLords — Vertical Slice 0.2.0
+# KingofLords — Vertical Slice 0.3.0
 
-**Milestone:** City, economy, research and troop training.  
-**Status:** Core domain systems and UI are implemented. Automated tests and Windows packaging must pass CI; installation and performance still require a real 4 GB RAM Windows device.
+**Milestone:** City, economy, research, troop training and deterministic army combat.  
+**Status:** Core domain rules and UI are implemented. CI must pass the test/typecheck/frontend build and Windows installer; game startup and performance still require a real 4 GB RAM Windows device.
 
 ## Included in this slice
 
@@ -12,13 +12,17 @@
 - Five research nodes with level caps, Academy unlock requirements, production bonuses and military training-speed bonuses.
 - Four troop families: Infantry, Ranged, Cavalry and Siege.
 - One troop-training queue, batch capacity based on Barracks level, resource costs and completion settlement.
-- Construction, research and troop training settle chronologically in one offline simulation clock. Equal-time completions use a fixed priority: construction, research, training.
-- Schema v2 local save with validation and last-known-good backup.
-- Automatic migration from schema v1 to v2 while preserving existing city, resource and construction data.
+- Three original formations: Balanced Line, Defensive Phalanx and Breakthrough Wedge.
+- Deterministic aggregate battle simulation with a seeded random stream, troop counter cycle, formation exposure, attack/defence modifiers, bounded rounds and textual timeline.
+- Safe Drill, which records simulated casualties without removing real troops.
+- Field Skirmish, which settles survivors, wounded reserve and permanent losses against explicit reserve capacity.
+- Persisted battle reports with the original battle seed and input summaries; the latest 25 reports are retained.
+- Construction, research and troop training settle chronologically in one offline simulation clock.
+- Schema v3 local save with validation, last-known-good backup and migration from schema v1 or v2.
 - Offline catch-up capped at seven days; device clock rollback does not advance the simulation.
 - Tauri 2 Windows NSIS packaging with an application icon and GitHub Actions workflow.
 
-## Gameplay rules in this build
+## City, economy and research
 
 The initial city contains Keep, Farmstead, Timber Yard, Stone Quarry, Iron Mine, Barracks and Academy. Their levels and economy outputs are defined centrally in `src/domain/definitions.ts`.
 
@@ -26,11 +30,26 @@ Production bonuses are applied only after the corresponding research job complet
 
 Barracks level determines the maximum size of a single training batch (50 units per Barracks level). Troops are stored as compact integer counts, not one runtime object per soldier. A batch adds troops to the roster only after its timer completes.
 
-Construction, research and training have separate single-job queues. They may progress at the same time, but each queue accepts only one active job. Resource costs are paid once when the job starts.
+## Battle rules
+
+The engine is in `src/domain/battle.ts`; shared state types are in `src/domain/model.ts`. Combat calculation is independent of rendering and uses the same seed/snapshot to reproduce the same outcome.
+
+- Infantry counters Cavalry, Cavalry counters Ranged, Ranged counters Infantry; Siege has no troop-family counter in this slice.
+- Counter advantage is 1.24× and counter disadvantage is 0.82×.
+- Formation data owns its slot/rank metadata, exposure and combat modifiers.
+- Each round creates both sides' attack packets from the round-start health state and applies them simultaneously.
+- Combat stops when one side has no HP or after 32 rounds.
+- The practice opponent uses one fixed AI garrison and Defensive Phalanx. These local values are documented in `docs/BATTLE_RULES.md`.
+
+Safe Drill does not alter real player troop counts. Field Skirmish removes fully dead units, adds wounded to a separate reserve and caps the reserve at 50,000 per troop type. When the reserve is full, additional wound candidates become permanent losses. Wounded troops cannot be redeployed yet; recovery is deferred until the Infirmary/healing milestone.
+
+Construction, research, training and battle are not one global job queue. Battle resolves as an immediate deterministic command after the timestamp simulation has been settled.
 
 ## Save compatibility
 
-Save schema v1 is migrated to v2 on load. Existing resources, building levels, player data, timestamps and active construction are kept; research levels and troop counts are initialized to zero and the new queues start empty. Saves are validated before writing. The last valid current save is copied to a backup before replacement. Unknown schema versions and invalid states are rejected rather than silently rewritten.
+Save schema v1 migrates to v3 by adding research, training, wounded and battle fields. Save schema v2 migrates to v3 while preserving completed research, ready troops and active jobs. Before a migrated save replaces the current value, the raw pre-migration content is copied into the backup slot.
+
+Battle reports and battle sequence are stored in the save. Current and backup saves are validated before use; unknown schema versions and invalid states are rejected rather than silently rewritten.
 
 ## Local development
 
@@ -54,6 +73,6 @@ npm run desktop:build
 
 ## Verification boundary
 
-The automated suite covers production fractions and capacity, construction costs and settlement, research unlocks and production-effect timing, troop batch capacity and completion, simultaneous offline progression, clock rollback, catch-up limits, save validation, backup recovery and v1-to-v2 migration.
+The automated suite covers production, capacity, construction, research, training, offline settlement, save validation/migration, deterministic battle replay, formation definitions, drill non-loss behavior, field casualty conservation, wounded capacity overflow and battle report persistence.
 
-The CI Windows installer job requires `src-tauri/icons/icon.ico`; this file is now included and explicitly registered in the Tauri bundle config. A successful installer build still does not prove startup, offline operation, save persistence or memory use on the actual 4 GB RAM laptop. Those checks remain separate from CI compilation.
+A successful frontend build and installer compilation do not prove startup, offline operation, save persistence or memory use on the actual 4 GB RAM laptop. Those checks remain separate from CI compilation.

@@ -17,7 +17,8 @@
 - [System Interaction Map](docs/SYSTEM_INTERACTION_MAP.md) — system ownership boundaries, dependency graph, domain events, transaction boundaries, cross-system flows, and failure scenarios.
 - [KingofLords Canonical Rulebook](docs/KINGOFLORDS_CANONICAL_RULEBOOK.md) — implementation contracts for state, economy, timers, battles, troops, Heroes, AI, saves, updates, performance, and definition of done.
 - [Research Evidence Ledger](docs/RESEARCH_EVIDENCE_LEDGER.md) — source-confidence policy, version/date corrections, source clusters, and open verification requirements.
-- [Vertical Slice 0.2.0](docs/VERTICAL_SLICE_IMPLEMENTATION.md) — current city, economy, research and troop-training implementation, save compatibility, and verification boundary.
+- [Vertical Slice 0.3.0](docs/VERTICAL_SLICE_IMPLEMENTATION.md) — current city, economy, research, training and deterministic battle implementation, save compatibility, and verification boundary.
+- [Battle Rules 0.1](docs/BATTLE_RULES.md) — original unit stats, counter cycle, formation modifiers, deterministic damage formula and mode-specific casualty settlement.
 - [Lords Mobile Systems Audit](docs/LORDS_MOBILE_SYSTEM_AUDIT.md) — initial inventory of reference mechanics, adaptations, roadmap, risks, and acceptance criteria.
 - [Lords Mobile Deep Systems Audit](docs/LORDS_MOBILE_DEEP_SYSTEMS_AUDIT.md) — detailed mechanical reverse-design audit with building behavior, queues/timers, battles, Heroes, Familiars, equipment, events, edge cases, current feature notes, and regression tests.
 
@@ -45,7 +46,7 @@ The source ledger distinguishes official descriptions, historical IGG guides, co
 
 ## Current implementation
 
-**Vertical Slice 0.2.0** includes a Canvas 2D city, seven buildings, five resources, construction upgrades, five research nodes, four troop families, one research queue, one training queue, offline simulation and v1-to-v2 save migration. The automated suite currently contains 23 regression tests.
+**Vertical Slice 0.3.0** includes a Canvas 2D city, seven buildings, five resources, construction upgrades, five research nodes, four troop families, one research queue, one training queue, three formations, deterministic combat, Safe Drill, Field Skirmish, casualty settlement, reports and v1/v2-to-v3 save migration. The automated suite contains 32 regression tests.
 
 - App source: `src/`
 - Domain rules: `src/domain/`

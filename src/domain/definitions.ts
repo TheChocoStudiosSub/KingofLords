@@ -3,6 +3,8 @@ import type { BuildingDefinition, BuildingId, GameState, ResourceAmounts, Resour
 export const MAX_OFFLINE_MS = 7 * 24 * 60 * 60 * 1000;
 export const HOUR_MS = 60 * 60 * 1000;
 export const MAX_TROOP_STACK = 50_000;
+export const MAX_BATTLE_ROUNDS = 32;
+export const MAX_BATTLE_REPORTS = 25;
 export const TRAINING_BATCH_PER_BARRACKS_LEVEL = 50;
 
 export const RESOURCE_META: Record<ResourceId, { label: string; symbol: string; color: string }> = {
@@ -47,10 +49,10 @@ const zeroTroops = () => ({ infantry: 0, ranged: 0, cavalry: 0, siege: 0 });
 export function createNewGame(now = Date.now()): GameState {
   const buildings = Object.values(BUILDINGS).map((definition) => ({ id: `building-${definition.id}`, definitionId: definition.id, level: definition.initialLevel }));
   return {
-    schemaVersion: 2, player: { id: "player-local-001", name: "Penguasa Ardent", createdAt: now },
+    schemaVersion: 3, player: { id: "player-local-001", name: "Penguasa Ardent", createdAt: now },
     resources: { ...startingResources }, capacities: { ...startingCapacities }, productionRemainder: zeroRemainder(),
-    buildings, construction: null, researchLevels: zeroResearch(), researchJob: null, troops: zeroTroops(), trainingJob: null,
-    lastSimulatedAt: now, lastSavedAt: now,
+    buildings, construction: null, researchLevels: zeroResearch(), researchJob: null, troops: zeroTroops(), woundedTroops: zeroTroops(), trainingJob: null,
+    battleSequence: 0, battleReports: [], lastSimulatedAt: now, lastSavedAt: now,
   };
 }
 export function findBuilding(state: GameState, buildingId: string) { return state.buildings.find((building) => building.id === buildingId); }

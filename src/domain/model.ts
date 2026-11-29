@@ -10,6 +10,9 @@ export const TROOP_IDS = ["infantry", "ranged", "cavalry", "siege"] as const;
 export type TroopId = (typeof TROOP_IDS)[number];
 export type TroopCounts = Record<TroopId, number>;
 export type ResearchLevels = Record<ResearchId, number>;
+export type FormationId = "balanced-line" | "defensive-phalanx" | "breakthrough-wedge";
+export type BattleMode = "drill" | "field";
+export type BattleWinner = "attacker" | "defender" | "draw";
 
 export interface BuildingInstance { id: string; definitionId: BuildingId; level: number; }
 export interface ConstructionJob {
@@ -24,9 +27,32 @@ export interface TrainingJob {
   id: string; troopId: TroopId; quantity: number; batchCapacitySnapshot: number;
   startedAt: number; completesAt: number; durationMs: number; cost: Partial<ResourceAmounts>;
 }
+export interface BattleSideResult {
+  initial: TroopCounts;
+  survivors: TroopCounts;
+  simulatedWounded: TroopCounts;
+  simulatedDead: TroopCounts;
+  settledWounded: TroopCounts;
+  settledDead: TroopCounts;
+}
+export interface BattleReport {
+  id: string;
+  seed: number;
+  mode: BattleMode;
+  formation: FormationId;
+  defenderFormation: FormationId;
+  occurredAt: number;
+  winner: BattleWinner;
+  rounds: number;
+  attackerDamage: number;
+  defenderDamage: number;
+  attacker: BattleSideResult;
+  defender: BattleSideResult;
+  timeline: string[];
+}
 
 export interface GameState {
-  schemaVersion: 2;
+  schemaVersion: 3;
   player: { id: string; name: string; createdAt: number };
   resources: ResourceAmounts;
   capacities: ResourceAmounts;
@@ -36,7 +62,10 @@ export interface GameState {
   researchLevels: ResearchLevels;
   researchJob: ResearchJob | null;
   troops: TroopCounts;
+  woundedTroops: TroopCounts;
   trainingJob: TrainingJob | null;
+  battleSequence: number;
+  battleReports: BattleReport[];
   lastSimulatedAt: number;
   lastSavedAt: number;
 }
@@ -62,6 +91,7 @@ export interface TrainingQuote { quantity: number; batchCapacity: number; durati
 export type UpgradeResult = { ok: true; state: GameState; quote: UpgradeQuote } | { ok: false; state: GameState; reason: string };
 export type ResearchResult = { ok: true; state: GameState; quote: ResearchQuote } | { ok: false; state: GameState; reason: string };
 export type TrainingResult = { ok: true; state: GameState; quote: TrainingQuote } | { ok: false; state: GameState; reason: string };
+export type BattleResult = { ok: true; state: GameState; report: BattleReport } | { ok: false; state: GameState; reason: string };
 export interface AdvanceResult {
   state: GameState; completedBuildingNames: string[]; completedResearchNames: string[];
   completedTrainingNames: string[]; offlineMs: number; clockRollback: boolean; catchupCapped: boolean;

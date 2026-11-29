@@ -573,6 +573,8 @@ Initial testing defaults:
 
 Report is created only after settlement. It references the original input snapshot and result ID. Deleting or reading a report cannot change battle outcome or reward balances.
 
+The first executable aggregate combat rules, original formation values, deterministic damage calculation and casualty settlement policy are documented in [Battle Rules 0.1](BATTLE_RULES.md). The current implementation covers Safe Drill and Field Skirmish only; the remaining battle contexts stay deferred until their owning systems exist.
+
 ---
 
 ## 13. Hero and campaign rules

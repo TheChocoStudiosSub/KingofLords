@@ -182,3 +182,55 @@ button { font: inherit; }
   .research-node { padding:10px; }
   .research-list { gap:7px; }
 }
+
+.panel-tabs { grid-template-columns:repeat(4,1fr); }
+.battle-subhead { margin:15px 0 9px; }
+.battle-overview { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:13px 0 4px; }
+.battle-overview > div { display:flex; flex-direction:column; gap:4px; padding:9px 7px; border:1px solid rgba(218,192,132,.12); border-radius:7px; background:rgba(10,17,12,.24); }
+.battle-overview small { color:#879286; font-size:7px; letter-spacing:.7px; }
+.battle-overview strong { color:#e2cf9c; font-size:15px; }
+.battle-controls { grid-template-columns:1fr 1fr; }
+.formation-description { display:flex; flex-direction:column; gap:4px; margin:9px 0; padding:9px 10px; border-left:2px solid #b99b5e; background:rgba(185,155,94,.07); }
+.formation-description strong { color:#e7d39f; font:13px Georgia,serif; }
+.formation-description span { color:#9aa495; font-size:8px; line-height:1.45; }
+.formation-slots { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin:8px 0 12px; }
+.formation-slots > div { display:flex; flex-direction:column; align-items:center; gap:4px; padding:7px 2px; border:1px solid rgba(217,194,144,.1); border-radius:5px; background:rgba(10,17,12,.2); }
+.formation-slots small { color:#a18d5d; font-size:6px; letter-spacing:.6px; }
+.formation-slots b { color:#d8dbcc; font-size:7px; text-align:center; }
+.battle-roster { display:flex; flex-direction:column; gap:5px; }
+.battle-roster-row { display:grid; grid-template-columns:25px minmax(55px,1fr) auto auto; align-items:center; gap:6px; padding:6px; border:1px solid rgba(217,194,144,.1); border-radius:6px; background:rgba(10,17,12,.2); }
+.battle-roster-row .troop-mark { width:24px; height:24px; font-size:11px; }
+.battle-roster-row > strong { color:#dce0d2; font-size:8px; }
+.battle-roster-row > span { display:flex; flex-direction:column; gap:2px; color:#7f8b80; font-size:6px; letter-spacing:.4px; text-align:right; }
+.battle-roster-row > span b { color:#dfca98; font-size:9px; letter-spacing:0; }
+.enemy-roster { display:grid; grid-template-columns:repeat(2,1fr); gap:5px; }
+.enemy-roster span { display:flex; align-items:center; justify-content:space-between; padding:6px 8px; color:#929d8f; border:1px solid rgba(217,194,144,.1); border-radius:5px; background:rgba(10,17,12,.2); font-size:8px; }
+.enemy-roster b { color:#d4c18f; font-size:9px; }
+.battle-launch { margin-top:10px; }
+.battle-report-section { margin-top:10px; }
+.battle-empty { padding:15px 0 10px; }
+.battle-report-card { margin-top:12px; }
+.report-topline { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.report-topline .section-label { font-size:7px; }
+.report-mode { color:#bba36e; font-size:7px; letter-spacing:.8px; }
+.report-result { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:10px 0; padding:11px; border:1px solid rgba(218,192,132,.16); border-radius:7px; background:rgba(10,17,12,.25); }
+.report-result strong { font:16px Georgia,serif; letter-spacing:1px; }
+.report-result span { color:#8e998b; font-size:8px; }
+.report-result.victory strong { color:#b9cf91; }
+.report-result.defeat strong { color:#d48b76; }
+.report-result.draw strong { color:#d7c28d; }
+.report-metrics { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.report-metrics > div { display:flex; flex-direction:column; gap:3px; padding:8px; border:1px solid rgba(218,192,132,.1); border-radius:6px; background:rgba(10,17,12,.2); }
+.report-metrics small { color:#879286; font-size:7px; letter-spacing:.5px; }
+.report-metrics strong { color:#dfcd9b; font-size:13px; }
+.report-table-wrap { overflow-x:auto; margin-top:10px; }
+.report-table { width:100%; border-collapse:collapse; font-size:8px; white-space:nowrap; }
+.report-table th { padding:7px 4px; color:#9e8b62; border-bottom:1px solid var(--line); font-size:7px; text-align:right; }
+.report-table th:first-child,.report-table td:first-child { text-align:left; }
+.report-table td { padding:7px 4px; color:#c9d0c3; border-bottom:1px solid rgba(218,192,132,.07); text-align:right; }
+.report-settlement-note { margin:9px 0; padding:8px; color:#a9b297; border-left:2px solid #a18d5d; background:rgba(161,141,93,.07); font-size:8px; line-height:1.5; }
+.battle-timeline { display:flex; flex-direction:column; gap:4px; max-height:155px; overflow:auto; padding:8px; border:1px solid rgba(218,192,132,.1); border-radius:6px; background:rgba(10,17,12,.24); }
+.battle-timeline p { margin:0; color:#919c8d; font-size:8px; line-height:1.5; }
+
+.report-formation { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:-3px 0 9px; color:#cbb783; font-size:8px; }
+.report-formation small { color:#788476; font-size:7px; letter-spacing:.7px; }

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createNewGame } from "../src/domain/definitions.ts";
+import { resolveBattle } from "../src/domain/battle.ts";
 import { loadGame, saveGame, SAVE_KEYS, type SaveStorage } from "../src/infrastructure/save.ts";
 
 class MemoryStorage implements SaveStorage {
@@ -11,26 +12,69 @@ class MemoryStorage implements SaveStorage {
 }
 const BASE_TIME = 1_800_000_000_000;
 
-test("a valid v2 save can be written and loaded", () => {
+test("a valid v3 save can be written and loaded", () => {
   const storage = new MemoryStorage(), state = createNewGame(BASE_TIME), saved = saveGame(state, storage, BASE_TIME + 1), loaded = loadGame(storage);
   assert.equal(saved.lastSavedAt, BASE_TIME + 1); assert.equal(loaded.kind, "current");
-  if (loaded.kind === "current") { assert.equal(loaded.state.player.id, "player-local-001"); assert.equal(loaded.state.resources.timber, 950); assert.equal(loaded.state.schemaVersion, 2); }
+  if (loaded.kind === "current") {
+    assert.equal(loaded.state.player.id, "player-local-001");
+    assert.equal(loaded.state.resources.timber, 950);
+    assert.equal(loaded.state.schemaVersion, 3);
+  }
 });
 
-test("v1 saves migrate without losing existing buildings, resources or construction", () => {
+test("v1 saves migrate to v3 without losing city, resources or active construction", () => {
   const storage = new MemoryStorage(), state = createNewGame(BASE_TIME);
   state.construction = { id: "old-job", buildingId: "building-farmstead", targetLevel: 2, startedAt: BASE_TIME, completesAt: BASE_TIME + 18_000, durationMs: 18_000, cost: { timber: 110, stone: 40 } };
   const legacy: Record<string, unknown> = JSON.parse(JSON.stringify(state));
-  legacy.schemaVersion = 1; delete legacy.researchLevels; delete legacy.researchJob; delete legacy.troops; delete legacy.trainingJob;
+  legacy.schemaVersion = 1;
+  for (const key of ["researchLevels", "researchJob", "troops", "trainingJob", "woundedTroops", "battleSequence", "battleReports"]) delete legacy[key];
   storage.setItem(SAVE_KEYS.current, JSON.stringify(legacy));
   const loaded = loadGame(storage);
   assert.equal(loaded.kind, "current");
   if (loaded.kind === "current") {
-    assert.equal(loaded.migrated, true); assert.equal(loaded.state.schemaVersion, 2);
+    assert.equal(loaded.migrated, true); assert.equal(loaded.state.schemaVersion, 3);
     assert.equal(loaded.state.resources.food, 720); assert.equal(loaded.state.construction?.id, "old-job");
     assert.equal(loaded.state.researchLevels.agriculture, 0); assert.equal(loaded.state.troops.infantry, 0);
+    assert.equal(loaded.state.battleSequence, 0); assert.equal(loaded.state.battleReports.length, 0);
+    assert.equal(loaded.state.woundedTroops.infantry, 0);
   }
-  const persisted = JSON.parse(storage.getItem(SAVE_KEYS.current) ?? "null"); assert.equal(persisted.schemaVersion, 2);
+  const persisted = JSON.parse(storage.getItem(SAVE_KEYS.current) ?? "null");
+  const originalBackup = JSON.parse(storage.getItem(SAVE_KEYS.backup) ?? "null");
+  assert.equal(persisted.schemaVersion, 3); assert.equal(originalBackup.schemaVersion, 1);
+});
+
+test("v2 saves preserve completed research and trained troops when migrated to v3", () => {
+  const storage = new MemoryStorage(), state = createNewGame(BASE_TIME);
+  state.researchLevels.agriculture = 2; state.troops.infantry = 17; state.troops.ranged = 8;
+  const legacy: Record<string, unknown> = JSON.parse(JSON.stringify(state));
+  legacy.schemaVersion = 2;
+  delete legacy.woundedTroops; delete legacy.battleSequence; delete legacy.battleReports;
+  storage.setItem(SAVE_KEYS.current, JSON.stringify(legacy));
+  const loaded = loadGame(storage);
+  assert.equal(loaded.kind, "current");
+  if (loaded.kind === "current") {
+    assert.equal(loaded.migrated, true); assert.equal(loaded.state.schemaVersion, 3);
+    assert.equal(loaded.state.researchLevels.agriculture, 2);
+    assert.equal(loaded.state.troops.infantry, 17); assert.equal(loaded.state.troops.ranged, 8);
+    assert.equal(loaded.state.woundedTroops.infantry, 0);
+  }
+  const originalBackup = JSON.parse(storage.getItem(SAVE_KEYS.backup) ?? "null");
+  assert.equal(originalBackup.schemaVersion, 2);
+});
+
+test("battle reports survive save and load", () => {
+  const storage = new MemoryStorage(), state = createNewGame(BASE_TIME);
+  Object.assign(state.troops, { infantry: 20, ranged: 12, cavalry: 8, siege: 2 });
+  const result = resolveBattle(state, "balanced-line", "drill", BASE_TIME + 1);
+  assert.equal(result.ok, true); if (!result.ok) return;
+  saveGame(result.state, storage, BASE_TIME + 2);
+  const loaded = loadGame(storage);
+  assert.equal(loaded.kind, "current");
+  if (loaded.kind === "current") {
+    assert.equal(loaded.state.battleReports.length, 1);
+    assert.equal(loaded.state.battleReports[0]?.id, result.report.id);
+    assert.equal(loaded.state.battleSequence, 1);
+  }
 });
 
 test("corrupt primary save recovers from the last valid backup", () => {
