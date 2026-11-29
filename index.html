@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111914" />
+    <meta name="description" content="KingofLords, strategi kerajaan offline." />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <title>KingofLords</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand-lockup">
+          <div class="brand-mark" aria-hidden="true">K</div>
+          <div>
+            <div class="brand-name">KINGOFLORDS</div>
+            <div class="brand-subtitle">THE FIRST DOMINION</div>
+          </div>
+        </div>
+        <div class="resource-strip" id="resource-strip" aria-label="Sumber daya"></div>
+        <div class="topbar-actions">
+          <span class="offline-indicator"><i></i> OFFLINE REALM</span>
+          <button class="icon-button" id="save-button" type="button" title="Simpan sekarang" aria-label="Simpan sekarang">⇩</button>
+        </div>
+      </header>
+
+      <main class="game-layout">
+        <section class="world-panel" aria-label="Peta kota kerajaan">
+          <div class="world-heading">
+            <div>
+              <p class="eyebrow">YOUR DOMAIN</p>
+              <h1>Kerajaan Ardent</h1>
+            </div>
+            <div class="realm-level"><span>KEEP</span><strong id="keep-level">LV. 1</strong></div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="city-canvas" aria-label="Peta kota. Klik bangunan untuk melihat detailnya."></canvas>
+            <div class="map-hint">KLIK BANGUNAN UNTUK MELIHAT DETAIL</div>
+          </div>
+          <div class="world-footer">
+            <span><span class="status-dot"></span> Simulasi lokal aktif</span>
+            <span id="last-saved">Belum disimpan</span>
+          </div>
+        </section>
+
+        <aside class="side-panel" aria-label="Panel kerajaan">
+          <section class="selection-card">
+            <div class="section-label">BUILDING OVERVIEW</div>
+            <div class="building-title-row">
+              <div class="building-emblem" id="building-emblem">K</div>
+              <div>
+                <h2 id="building-name">Keep</h2>
+                <p id="building-category">Pusat pemerintahan</p>
+              </div>
+            </div>
+            <p class="building-description" id="building-description"></p>
+            <div class="building-level-row">
+              <span>LEVEL SAAT INI</span>
+              <strong id="building-level">1 / 5</strong>
+            </div>
+            <div class="level-track"><span id="building-level-fill"></span></div>
+            <div class="divider"></div>
+            <div class="section-label">UPGRADE PREVIEW</div>
+            <div class="upgrade-preview" id="upgrade-preview"></div>
+            <button class="primary-button" id="upgrade-button" type="button">UPGRADE BUILDING <span>↗</span></button>
+            <p class="action-note" id="action-note">Biaya dibayar saat pembangunan dimulai.</p>
+          </section>
+
+          <section class="construction-card">
+            <div class="card-heading">
+              <div>
+                <div class="section-label">CONSTRUCTION QUEUE</div>
+                <h3>Proyek berjalan</h3>
+              </div>
+              <span class="queue-count" id="queue-count">0 / 1</span>
+            </div>
+            <div id="construction-content" class="construction-empty">
+              <div class="empty-icon">⌂</div>
+              <strong>Belum ada proyek</strong>
+              <span>Pilih bangunan lalu mulai upgrade.</span>
+            </div>
+          </section>
+
+          <section class="economy-card">
+            <div class="section-label">ECONOMY REPORT</div>
+            <div id="economy-report" class="economy-report"></div>
+          </section>
+        </aside>
+      </main>
+
+      <footer class="game-footer">
+        <span>KINGOFLORDS <b>DEVELOPMENT BUILD 0.1.0</b></span>
+        <span id="notice" role="status" aria-live="polite">Kerajaan siap dikelola.</span>
+        <span>LOCAL SAVE · NO SERVER REQUIRED</span>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

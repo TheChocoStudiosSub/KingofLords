@@ -1,0 +1,12 @@
+[package]
+name = "kingoflords"
+version = "0.1.0"
+description = "Offline kingdom strategy game"
+authors = ["The Choco Studios"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2" }
+
+[dependencies]
+tauri = { version = "2" }

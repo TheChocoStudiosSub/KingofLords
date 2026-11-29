@@ -19,10 +19,11 @@
 - [Research Evidence Ledger](docs/RESEARCH_EVIDENCE_LEDGER.md) — source-confidence policy, version/date corrections, source clusters, and open verification requirements.
 - [Lords Mobile Systems Audit](docs/LORDS_MOBILE_SYSTEM_AUDIT.md) — initial inventory of reference mechanics, adaptations, roadmap, risks, and acceptance criteria.
 - [Lords Mobile Deep Systems Audit](docs/LORDS_MOBILE_DEEP_SYSTEMS_AUDIT.md) — detailed mechanical reverse-design audit with building behavior, queues/timers, battles, Heroes, Familiars, equipment, events, edge cases, current feature notes, and regression tests.
+- [Vertical Slice 0.1.0](docs/VERTICAL_SLICE_IMPLEMENTATION.md) — current playable-scope implementation, local setup, save behavior, and verification boundary.
 
 ## Audit coverage
 
-The deep reference audit now contains **28 parts, 103 numbered sections, 134 source entries, and 220 regression checks across 5,364 lines**. It includes five research passes covering:
+The deep reference audit contains **28 parts, 103 numbered sections, 134 source entries, and 220 regression checks across 5,364 lines**. It includes five research passes covering:
 - city/economy, buildings, research, troops, formations and battle;
 - Heroes, Familiars, equipment, jewels, artifacts and Armaments;
 - world map, gathering, monster hunt, Darknests and casualty policies;
@@ -42,6 +43,16 @@ The source ledger distinguishes official descriptions, historical IGG guides, co
 7. Keep multiplayer and cloud infrastructure out of the initial offline testing milestone.
 8. Do not claim a feature or test is complete because its screen or animation exists; verify the underlying state transitions and persistence.
 
-## Current status
+## Current implementation
 
-**Reference study and engineering specification documented.** No playable game implementation has been committed yet. The next milestone is a vertical slice proving city rendering, resource production, construction timers, save/load, and offline progression on the target low-spec Windows device.
+**Vertical Slice 0.1.0 is implemented in the repository.** It contains a Canvas 2D city view, seven building types, five resources, timestamp-based production, one construction queue, building upgrades, local save/backup recovery, and offline catch-up. The domain test suite currently covers 14 regression cases.
+
+- App source: `src/`
+- Domain rules: `src/domain/`
+- Save layer: `src/infrastructure/`
+- Canvas city renderer: `src/render/`
+- Tests: `tests/`
+- Tauri desktop shell: `src-tauri/`
+- Windows build workflow: `.github/workflows/desktop-build.yml`
+
+The Windows NSIS installer is **not yet verified**. The source has passed the available local domain tests and TypeScript type check, but the npm registry was unreachable in the current build environment, so Vite production bundling could not be run here. The workflow is configured to perform the clean dependency install, test, frontend build, and Windows installer build on GitHub Actions. The packaged app still needs to be opened offline and measured on the actual 4 GB RAM target laptop before the provisional Tauri stack is approved.
