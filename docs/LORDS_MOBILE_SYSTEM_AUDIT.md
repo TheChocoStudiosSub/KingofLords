@@ -59,7 +59,14 @@ KingofLords harus memiliki nama, lore, dunia, karakter, aset, balancing, dan pre
 - Sistem log aktivitas: pembangunan selesai, riset selesai, pasukan kembali, hasil battle, quest selesai, dan hadiah diterima.
 - Tidak membuat VIP berbayar atau leaderboard uang pada versi offline. Jika dibutuhkan, VIP diganti menjadi **Renown Rank** yang didapat melalui gameplay.
 
-**Prioritas:** P0 untuk profil, save, statistik dan log; P2 untuk title dan achievement lanjutan.
+**Talents, boosts, VIP, dan identitas Leader**
+- Talent tree memberi poin yang dialokasikan ke bonus ekonomi atau militer. Pemain perlu memilih spesialisasi dan dapat membutuhkan loadout terpisah untuk konstruksi, riset, gathering, dan combat.
+- Boost sementara (misalnya construction, research, training, army, travel, gathering, shield, anti-scout) mengubah nilai sistem untuk jangka waktu tertentu.
+- VIP progression memberi convenience unlock dan bonus bertahap pada referensi. Untuk KingofLords offline, adaptasi sebagai **Renown/Command Rank** yang dibuka melalui aktivitas, bukan pembelian.
+- Title, badge, avatar, castle/kingdom skin, dan profile cosmetics memberi identitas serta sebagian bisa menjadi reward, tetapi kosmetik tidak boleh mengalahkan keterbacaan gameplay.
+- Semua bonus harus punya tooltip sumber, kondisi aktif, durasi, dan stacking rule yang konsisten. Bonus yang sama tidak boleh terhitung dua kali karena efek pasif dan buff.
+
+**Prioritas:** P1 untuk talent loadout dan buff yang jelas; P2 untuk title/cosmetics/VIP-like rank.
 
 ### B. Turf / kota kerajaan dan pembangunan
 
@@ -252,6 +259,7 @@ Monster hunt memberi alasan pemain memanfaatkan peta dunia, resource/energy, lin
 - Node memiliki jumlah resource dan kapasitas army.
 - Scouting menampilkan informasi bertingkat: lokasi, kekuatan kasar, komposisi, lalu detail jika tech/skill mencukupi.
 - Bookmark, coordinate search, region overview, filter resource, dan mini-map meningkatkan usability.
+- Relocation/teleport dan perpindahan region dapat menjadi mekanik strategis; pada mode offline dipakai untuk membuka region atau mengatur posisi ekspedisi, bukan memindahkan pemain ke server/kingdom lain.
 - AI kingdom memiliki wilayah, power level, patroli, pembangunan, gathering, dan keputusan serangan berdasarkan jadwal simulasi.
 
 **Prioritas:** P0 untuk map lokal, 3 biome, monster, node, NPC camp, travel timer, dan result report; P1 untuk forts/strongholds dan region control.
@@ -269,6 +277,8 @@ Lords Mobile memiliki beberapa konteks perang yang tidak boleh dianggap satu mod
 - **Monster lair/Darknest-inspired:** objective PvE berisi beberapa wave atau defender boss.
 - **Wonder/fort:** mode perebutan titik dengan capture timer dan reinforcement.
 - **Battle report:** tampilkan losses, wounded, survivors, damage contribution, loot, skill use, dan timeline.
+- **War posture:** referensi memakai shield, Battle Fury, anti-scout, dan status kesiapan perang untuk mengatur kapan kota aman atau rentan. Adaptasi offline sebagai pilihan preparation/guard stance dengan durasi dan trade-off yang jelas; jangan membuat status aman yang tidak konsisten dengan serangan AI.
+- **Leader/army status:** leader deployed, captured, protected, atau recovering dapat memengaruhi bonus dan opsi taktis. Pada mode offline, capture dibatasi pada campaign/NPC.
 - **Combat replay:** simulasikan ulang berdasarkan seed + battle snapshot agar hasil dapat diaudit dan ditonton.
 - Jangan menggantungkan hasil battle pada FPS/animasi. Combat simulation harus deterministik dan terpisah dari renderer.
 
@@ -319,6 +329,8 @@ Referensi mengelompokkan event ke dalam beberapa ranah seperti Turf/solo, Guild,
 **Pola mekanik yang layak diadaptasi**
 - Event berbatas waktu dengan countdown, objective, milestone reward, dan optional leaderboard.
 - Daily/weekly quest dengan progress dari kegiatan yang memang dilakukan pemain.
+- Admin/Turf/Kingdom quest: objective yang disediakan sistem untuk membangun, upgrade, meneliti, melatih, gather, atau hunt. Guild quest menjadi objective kolektif.
+- Achievement permanen memberi milestone reward; quest jangka pendek dan achievement jangka panjang harus punya progress track yang berbeda.
 - Solo challenge: capai target research, build, train, hunt atau gather.
 - Hell-style challenge: event lebih singkat dengan target progres yang lebih tinggi.
 - Guild-style challenge: objective kolektif untuk Council AI pada offline.
