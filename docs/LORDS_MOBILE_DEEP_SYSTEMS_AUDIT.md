@@ -3185,7 +3185,7 @@ Kingdom Reckoning and Guild Expedition: Desert Storm are tracked through version
 - Kingdom Reckoning: version-history notes describe a 1-vs-1 Kingdom Clash mode, objective scoring across Wonders, enemy troops/traps, gathering and hunting, Gem Lodes for the winner, and a delayed defeated-Kingdom merge.
 - Guild Expedition: Desert Storm: version 2.210 release notes describe four guilds per group, a 60-minute battle, all regions available at the start, Pioneer Point scoring, 90% healing cost/time reduction, no re-entry after leaving, and restoration of wounded troops, damaged traps and Castle Wall on exit.
 
-Sources: [Apple App Store — version history](https://apps.apple.com/us/app/lords-mobile-kingdom-wars/id1071976327), [AppDashboard version history mirror](https://appdashboard.app/app/com.igg.android.lordsonline_tw). The latter is a third-party mirror; confirm live event details in-client.
+Sources: [Apple App Store — version history](https://apps.apple.com/us/app/lords-mobile-kingdom-wars/id1071976327), [IndieTower global Android version history](https://indietower.com/apps/android/com.igg.android.lordsmobile). The latter is a third-party mirror of the global Android package; confirm live event details in-client.
 
 ### KingofLords design lesson
 
@@ -4078,7 +4078,7 @@ Version-history notes describe Kingdom Reckoning as:
 
 The published event description lists objectives including occupying Wonders, killing rival soldiers, destroying rival traps, gathering resources and hunting monsters. Some Wonder occupation rules differ during this mode.
 
-Sources: [Apple App Store — Lords Mobile version history](https://apps.apple.com/us/app/lords-mobile-kingdom-wars/id1071976327), [AppDashboard version history mirror](https://appdashboard.app/app/com.igg.android.lordsonline_tw). The detailed current conditions must be confirmed in the event's in-game information panel; do not attribute this version-specific evidence to the Google Play page's broad feature description.
+Sources: [Apple App Store — Lords Mobile version history](https://apps.apple.com/us/app/lords-mobile-kingdom-wars/id1071976327), [IndieTower global Android version history](https://indietower.com/apps/android/com.igg.android.lordsmobile). The detailed current conditions must be confirmed in the event's in-game information panel; do not attribute this version-specific evidence to the Google Play page's broad feature description.
 
 ### System implications
 
@@ -5323,7 +5323,7 @@ For initial KingofLords scope, avoid a random-roll upgrade system entirely. Use 
 ### Evidence observed during this pass
 
 - Google Play listing fetched on 30 November 2026 shows visible listing metadata updated 31 July 2026 and a Transformers collaboration in its visible update text. It confirms broad feature pillars but is not the source for all later event release notes.
-- Third-party release-history tracker AppDashboard reports Google Play version 2.210 dated 24 November 2026, with Desert Storm trial changes, and version 2.209 dated 30 October 2026 with Kingdom Reckoning. Another tracker reports 2.210 on 25 November. These are third-party mirrors, not official app-store metadata.
+- A third-party release-history mirror for the global Android package reports version 2.210 on 25 November 2026 and lists Kingdom Reckoning / Desert Storm update notes. Other regional mirrors can report different dates or builds. These are third-party mirrors, not official app-store metadata.
 - Apple App Store release-history search results for version 2.210 describe Heroic Saga / Battle Spirit / Armaments; the related feature was already present in version 2.208 (21 October 2026) according to another store-history record.
 - Apple App Store version 2.175 (28 September 2025) is indexed with the initial Kingdom Reckoning and Desert Storm feature description. Later release notes update the trial mode rules.
 
@@ -5347,7 +5347,7 @@ The earlier wording in this audit that attributed Kingdom Reckoning and Desert S
 118. [Lords Tools — Heroic Saga, Battle Spirit and Hero Armaments](https://lordstools.com/blog/heroic-saga-battle-spirit-hero-armaments) — published 1 November 2026, updated 25 November 2026; interlocking progression, Saga grades, Armament enchant/recast, reward types and effect families.
 119. [Lords Atlas — Heroic Saga: Armaments and Battle Spirit](https://lordsmobile.win/en/guides/heroic-saga) — recent community client reference; quest grades, time, Hero assignment, chest reward and Recast Dice context.
 120. [AppDashboard — Lords Mobile version history](https://appdashboard.app/app/com.igg.android.lordsmobile) — third-party release-history mirror reporting v2.206 (16 October 2026) and Heroic Saga. Use as corroboration only.
-121. [AppDashboard — Lords Mobile event update history](https://appdashboard.app/app/com.igg.android.lordsonline_tw) — third-party mirror reporting v2.210 (24 November 2026) Desert Storm and v2.209 (30 October 2026) Kingdom Reckoning; verify in current client.
+121. [IndieTower — Lords Mobile Android versions](https://indietower.com/apps/android/com.igg.android.lordsmobile) — third-party mirror of the global Android package reporting v2.210 on 25 November 2026 and summarizing Kingdom Reckoning / Desert Storm release notes; verify in current client.
 122. [AppMetis — Lords Mobile version history](https://appmetis.com/apps/google-play/lords-mobile-kingdom-wars--com.igg.android.lordsmobile) — third-party tracker reporting version 2.211 on 25 November 2026; cross-check the in-game update panel.
 123. [Google Play — Lords Mobile](https://play.google.com/store/apps/details?id=com.igg.android.lordsmobile) — broad official feature page and visible Transformers update text; displayed page metadata update is 31 July 2026 when fetched 30 November.
 124. [IGG Official Darknests Guide](https://lordsmobile.igg.com/project/game_tool/index.php?action=play_content&cate=5) — official 2019 behavior: two-person minimum rally, wait times, Shield/Battle Fury exceptions, Dark Essence and special casualty routing; also gives enemy leader/scout analysis.
