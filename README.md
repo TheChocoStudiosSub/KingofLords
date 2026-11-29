@@ -28,4 +28,4 @@
 
 ## Current status
 
-**Design audit documented.** No playable game implementation has been committed yet. The next milestone is a vertical slice proving city rendering, resource production, construction timers, save/load, and offline progression.
+**Reference audit documented.** The deep audit covers 19 parts, 66 numbered system sections, 70 source entries, and 152 regression checks. This is a design specification, not proof that the game is bug-free: no playable game implementation has been committed yet. The next milestone is a vertical slice proving city rendering, resource production, construction timers, save/load, and offline progression.
