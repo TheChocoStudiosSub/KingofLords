@@ -1,5 +1,8 @@
 # KingofLords — Audit Sistem Referensi Lords Mobile
 
+> **Status:** Initial overview retained for historical context. The current detailed source of truth is [LORDS_MOBILE_DEEP_SYSTEMS_AUDIT.md](LORDS_MOBILE_DEEP_SYSTEMS_AUDIT.md), supported by [REFERENCE_KNOWLEDGE_BASE.md](REFERENCE_KNOWLEDGE_BASE.md), [SYSTEM_INTERACTION_MAP.md](SYSTEM_INTERACTION_MAP.md), [KINGOFLORDS_CANONICAL_RULEBOOK.md](KINGOFLORDS_CANONICAL_RULEBOOK.md), and [RESEARCH_EVIDENCE_LEDGER.md](RESEARCH_EVIDENCE_LEDGER.md). If this overview conflicts with newer documents, follow the newer documents.  
+
+
 > **Status:** Audit awal / design reference  
 > **Tanggal audit:** 29 November 2026  
 > **Repositori:** `TheChocoStudiosSub/KingofLords`  
