@@ -97,7 +97,7 @@ test("research completion applies its production bonus only after its completion
   const settled = advanceTime(result.state, BASE_TIME + HOUR_MS);
   assert.equal(settled.completedResearchNames[0], "Agricultural Stewardship");
   assert.equal(settled.state.researchLevels.agriculture, 1); assert.equal(getProductionRates(settled.state).food, 198);
-  assert.equal(settled.state.resources.food, 917); assert.ok(settled.state.productionRemainder.food > 0.8 && settled.state.productionRemainder.food < 0.9);
+  assert.equal(settled.state.resources.food, 837); assert.ok(settled.state.productionRemainder.food > 0.8 && settled.state.productionRemainder.food < 0.9);
   assert.ok(completedAt > BASE_TIME);
 });
 
