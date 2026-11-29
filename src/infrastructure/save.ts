@@ -1,5 +1,5 @@
 import { BUILDINGS, MAX_BATTLE_REPORTS, MAX_BATTLE_ROUNDS, MAX_TROOP_STACK, RESEARCH } from "../domain/definitions.ts";
-import { BUILDING_IDS, RESOURCE_IDS, RESEARCH_IDS, TROOP_IDS, type GameState, type TroopCounts } from "../domain/model.ts";
+import { BUILDING_IDS, RESOURCE_IDS, RESEARCH_IDS, TROOP_IDS, type BattleReport, type GameState, type TroopCounts } from "../domain/model.ts";
 
 const CURRENT_KEY = "kingoflords.save.current";
 const BACKUP_KEY = "kingoflords.save.backup";

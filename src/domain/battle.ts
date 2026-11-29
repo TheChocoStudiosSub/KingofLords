@@ -1,6 +1,6 @@
 import { MAX_BATTLE_REPORTS, MAX_BATTLE_ROUNDS, MAX_TROOP_STACK } from "./definitions.ts";
 import { advanceTime } from "./simulation.ts";
-import { TROOP_IDS, type BattleMode, type BattleReport, type BattleResult, type FormationId, type GameState, type TroopCounts, type TroopId } from "./model.ts";
+import { TROOP_IDS, type BattleMode, type BattleReport, type BattleResult, type BattleSideResult, type BattleWinner, type FormationId, type GameState, type TroopCounts, type TroopId } from "./model.ts";
 
 interface UnitCombatStats { hp: number; attack: number; defense: number; }
 interface FormationDefinition {
