@@ -2788,3 +2788,467 @@ Sources are grouped by confidence. Search excerpts and page snapshots were revie
 **KingofLords implementation status: not started.** The repository contains documentation only. No runtime bug-free claim can be made until code exists and the acceptance matrix is executed.
 
 **Next technical milestone:** build and test a thin playable slice containing the city scene, production/storage, one construction queue, one research node, one troop training order, local save/restore, and offline settlement. This vertical slice will validate the architecture before the project expands into the much larger feature set.
+
+
+---
+
+# PART XVI — MICRO-SYSTEMS AND OFTEN-MISSED DETAILS
+
+This section records smaller features that are easy to omit during a broad genre audit, but which have real consequences for progression, data integrity, UX and balance.
+
+## 54. Bag / inventory taxonomy and item lifecycle
+
+### Reference behavior
+
+Community documentation groups the Bag into five top-level tabs:
+- Unique;
+- Resource;
+- Speed Up;
+- Combat;
+- Chest.
+
+The bag also contains subcategories such as equipment, materials, Astralite/advanced gear materials, jewels, sigils, hero medals/trophies, familiar runes/fragments/pacts, and chests. This demonstrates that the item inventory is not a generic array of icons.
+
+### KingofLords inventory taxonomy
+
+Use typed item definitions and typed ownership records.
+
+| Category | Examples for KingofLords | Runtime behavior |
+|---|---|---|
+| Unique | relocation token, account EXP token, permanent unlock token | Usually consumed once; often not stackable |
+| Resource | sealed food/wood/stone/iron/gold packs | Opens into live resources after explicit use |
+| Speed Up | construction, research, training, healing, travel time vouchers | Applied to a compatible active job |
+| Combat | healing potion, battle preparation, scouting kit, temporary buff | Consumed by a named system with a clear effect |
+| Chest | material chest, hero token chest, relic chest, reward box | Produces one or more items through a declared reward table |
+| Equipment | weapon, armour, boots, accessory, shield | Equip, compare, dismantle or lock |
+| Materials | ore ingot, timber core, monster scale, cloth, essence | Used by recipes, upgrades or progression |
+| Hero items | hero medals/fragments, EXP books, skill manuals | Applied to one identified hero or roster-wide progression |
+| Companion items | eggs, fragments, runes, pact seals, skill catalysts | Applied to one identified companion system |
+| Jewels / sigils | socketable stat modifiers | Insert, replace or remove under explicit rules |
+| Relic items | relic fragments, archive tokens, enhancement material | Collection progression |
+| Event tokens | seasonal/limited currency | Used by a named event exchange and expiry policy |
+| Currency | trade coins, council marks, arena seals | Used as a price, reward or contribution balance |
+
+Do not put every number into the Bag. Live resources belong in the city resource ledger; owned consumables and equipment belong in inventory; currencies belong in separate account/currency balances with an explicit source and sink.
+
+### Item-definition schema
+
+Every item needs:
+- stable item ID;
+- localization/display key;
+- item category and subcategory;
+- stackable flag;
+- maximum stack;
+- unique/equipment flag;
+- consume action type;
+- target constraints;
+- usage limit/cooldown;
+- expiry timestamp if it expires;
+- sell/dismantle behavior;
+- binding/transfer rule if applicable;
+- source list;
+- reward/recipe table;
+- icon/sprite reference;
+- migration behavior.
+
+### Inventory invariants
+
+1. An item quantity is an integer and cannot be negative.
+2. Non-stackable items must have unique instance IDs.
+3. A stack cannot exceed its maximum.
+4. Opening a chest must have a durable claim ID; reload cannot open it twice.
+5. Using a speed-up must target one compatible active job.
+6. A speed-up is consumed only after the target job is validated.
+7. Equipment cannot be consumed while equipped or referenced by an active preset.
+8. A material conversion must display input, output and overflow before confirmation.
+9. An expired item cannot be used; its expiry settlement is idempotent.
+10. An item disabled by a later content patch must remain visible with a safe explanation, not disappear.
+11. A chest reward must be granted exactly once even if the app closes during the opening animation.
+12. Reward animation is a presentation layer; the item ledger is the source of truth.
+
+### Currency ledger
+
+For each currency:
+- current balance;
+- earned total;
+- spent total;
+- source transaction ID;
+- sink transaction ID;
+- optional daily cap;
+- optional expiry;
+- optional restriction;
+- UI placement.
+
+KingofLords should use a small set of currencies. Avoid reproducing premium currencies or monetized currencies in the offline test build. An offline arena seal or council mark should exist only if it has a meaningful source and a meaningful shop/sink.
+
+## 55. Resource packs, speed-up items, and consumable stacking
+
+The distinction between a live resource and a resource pack is important:
+- A resource pack is an inventory item.
+- Opening it adds value to the live resource ledger.
+- A live resource is subject to storage capacity.
+- A pack can be held in the Bag without occupying city storage until opened.
+
+For KingofLords, resource pack opening must preview:
+- resource type;
+- item quantity;
+- expected resource output;
+- current storage;
+- storage after opening;
+- overflow result.
+
+Speed-up items must specify their target:
+- Construction;
+- Research;
+- Training;
+- Healing;
+- Travel;
+- Companion training.
+
+Do not let a generic speed-up accidentally affect every timer type.
+
+### Consumable stack rules
+
+- A quantity selector cannot exceed inventory quantity.
+- Bulk-use computes the final result before applying.
+- Bulk-use must be one transaction, or each item consumption must be individually recoverable.
+- A use button disables while the transaction is pending.
+- Rapid repeated clicks cannot consume the same stack twice.
+- If a bulk reward partly exceeds storage, the game must state whether it rejects the whole action, accepts partial value, or converts overflow.
+- Use confirmation is necessary for rare/unique items, but ordinary low-value consumables should not require repetitive confirmation dialogs.
+
+## 56. Mail, reports, notifications, and archive retention
+
+### Reference behavior
+
+Community documentation separates Mail into:
+- System;
+- Reports;
+- Mail;
+- Saved.
+
+Reports can include battle/gathering/activity results. The interface has finite retention limits in some folders, with older messages removed as new messages arrive; saved mail has a separate limit. Exact current caps should be verified in the live client.
+
+### KingofLords message types
+
+1. System notice: update, unlocked feature, tutorial, important world event.
+2. Activity report: construction/research/training complete, gathering return, crafting completion.
+3. Battle report: attack, defence, PvE, arena, monster hunt.
+4. Reward notice: quest/event/achievement payout.
+5. Council message: AI companion help, decline, rally, supply or warning.
+6. Event notice: start, phase change, expiry and reward claim.
+7. Save/update notice: backup created, migration completed or rollback occurred.
+
+### Report lifecycle
+
+Created → Unread → Read → Saved/Pinned or Archived → Expired/Deleted.
+
+Important:
+- The report record and the notification badge are different pieces of state.
+- Reading a report must not claim a reward.
+- Deleting a report must not reverse its battle/resource settlement.
+- Pinned reports must not be automatically deleted.
+- Critical reports must have a longer retention policy than routine activity messages.
+- Battle reports should have a compact summary plus a full structured detail record.
+- A report must reference a stable event/job/battle ID.
+- A notification should not duplicate because the game was opened twice.
+- A notification that was dismissed should not reappear on every frame.
+- The inbox must show why a report exists and what action is available, if any.
+
+### KingofLords retention decision
+
+- Keep the most recent 100 ordinary activity messages.
+- Keep a larger rolling window of battle reports (for example 500 compact summaries) or archive them to a local report history.
+- Never delete the only record needed for save recovery or bug investigation.
+- Pinning a report protects it from automatic pruning.
+- Keep a structured battle snapshot separately from its visual mail card.
+- Retention caps must be configurable data, not hard-coded in several UI components.
+
+The exact counts above are KingofLords implementation proposals, not Lords Mobile's current limits.
+
+## 57. Castle overview, City statistics, skins, and fortification
+
+### Official Castle behavior
+
+The official IGG support page says Castle is the most important building and upgrading it unlocks buildings/features, increases building level caps and troop capacity. It also says the Castle screen can show hourly production for all resources and hourly food upkeep. The same support page documents Castle Skin button unlock at Castle level 9 and Castle Fortify unlock at level 25.
+
+Community documentation describes Castle skins as both visual identity and a source of bonuses, with skin appearance being separate from the bonus unlocked by owning/upgrading it. Exact current bonus rules can vary.
+
+### KingofLords City Overview
+
+The main Castle/Keep panel should summarize:
+- Keep level and next unlock;
+- building level cap;
+- army capacity;
+- troop count and upkeep;
+- hourly production by resource;
+- resource storage/capacity;
+- wall integrity;
+- active construction/research/training queues;
+- current city buffs;
+- current threat/guard state;
+- city power and source breakdown.
+
+The player should not need to open five different building panels just to understand the city's current economy.
+
+### Skin model
+
+Separate three states:
+1. Skin owned/unlocked.
+2. Skin currently applied visually.
+3. Skin bonus active.
+
+This supports a cosmetic system where the player can keep a favourite appearance while another unlocked skin's bonus is active, if the rules allow it.
+
+### KingofLords skin/fortification rules
+
+- Use original skin art and names.
+- Castle skin is optional cosmetic/collection content; never required for core progression.
+- Passive bonus source and visual appearance are distinct.
+- Fortification level/stars must show exact cost and stat effect.
+- Skin progression cannot be upgraded beyond its cap.
+- A skin's effect is recalculated once after equip/upgrade.
+- Changing the active city appearance must not change unrelated city layout.
+- Castle skin art must not be mistaken for Castle building level.
+- If a skin bonus requires application, the UI must say so explicitly.
+- No Lords Mobile castle art or named skins should be copied.
+
+## 58. Relocation, kingdom migration, and map identity
+
+### Reference behavior
+
+The official IGG Other Tips guide documents a Novice Relocator for very early accounts and Migration Scrolls for more advanced Castle levels. Community FAQ sources differ on the exact novice eligibility window (some describe three days, others seven days), which is a clear example of version drift. Migration may also depend on target kingdom age/protection, relative ranking, migration item cost and allowed resource transfer. Some rankings reset on migration.
+
+### Why this exists
+
+Relocation is more than moving a castle sprite. It changes which competitive world/kingdom the account belongs to and can affect:
+- map position;
+- neighbours and targets;
+- guild membership;
+- ranking;
+- resource transfer;
+- event eligibility;
+- kingdom age/protection;
+- migration item consumption.
+
+### KingofLords decision
+
+Do not implement real kingdom migration for offline v0.1. If later needed:
+- move between campaign regions, not real online kingdoms;
+- validate region unlock and campaign condition;
+- check active marches, queued battles, events and rally participation;
+- convert only the resource amount allowed by the destination's defined storage;
+- state what happens to arena rank, NPC diplomacy and region quests;
+- preserve player identity, hero roster, building levels and save ID;
+- use an explicit confirmation summary before relocation;
+- preserve the old region state as a campaign record if the narrative requires it.
+
+### Migration edge cases
+
+- player has a travelling army;
+- player is in a battle or rally;
+- target region is not unlocked;
+- target region has a power cap/age restriction;
+- player holds more resources than destination allows;
+- player has unclaimed event rewards;
+- a regional event is currently active;
+- the player has an active guard/shield/shelter;
+- relocation item is consumed but map movement fails;
+- map marker moves but old city position remains in the save;
+- old region still treats the player as owner of a fortress.
+
+For offline testing, this entire feature is P3 unless region choice is central to the campaign.
+
+## 59. Castle power and city statistics aggregation
+
+A detailed strategy game needs a predictable pipeline for calculating bonuses from:
+- buildings;
+- research;
+- talents;
+- leader gear;
+- jewels/sigils;
+- hero battle skills;
+- companion passives;
+- relics;
+- temporary boosts;
+- titles;
+- formation;
+- terrain;
+- event modifiers;
+- difficulty modifiers.
+
+### Stat source model
+
+Each modifier must define:
+- modifier ID;
+- stat ID;
+- source type and source instance;
+- affected entity/type;
+- flat or percentage value;
+- additive or multiplicative stacking;
+- condition;
+- active period;
+- stacking group;
+- priority/order;
+- snapshot rule;
+- display label.
+
+### Recalculation pipeline
+
+1. Resolve base stat from unit/building definition.
+2. Apply permanent base upgrades (level/rank/tier).
+3. Apply permanent account-level research/talent bonuses.
+4. Apply equipment/jewel/companion/relic modifiers.
+5. Apply temporary buffs/debuffs.
+6. Apply formation/terrain/mode context.
+7. Clamp to allowed minimum/maximum.
+8. Generate a source breakdown for UI/debugging.
+9. Freeze a snapshot when a job or battle requires stable stats.
+
+The order above is a proposed KingofLords rule. It must be documented and tested; do not assume Lords Mobile uses this exact order.
+
+### Critical edge cases
+
+- same modifier is loaded from both equipment and cached aggregate;
+- expired buff remains active after loading;
+- buff is removed but one battle snapshot incorrectly changes retroactively;
+- hero bonus applies to a troop family not matching its type;
+- research bonus is applied both to base stat and final stat;
+- percentage bonus stacks additively in one screen and multiplicatively in another;
+- a rounding step creates one free resource every transaction;
+- a skin bonus is active even though the skin is only equipped, or vice versa;
+- a temporary modifier expires during a battle;
+- a city-level bonus is accidentally applied to a world map battle;
+- stat panel shows values that differ from the battle simulator.
+
+### Required debugging view
+
+During development, add a hidden/QA stat inspector that shows:
+- base stat;
+- each applied source;
+- value before/after;
+- stacking group;
+- conditional reason;
+- final stat.
+
+This one tool will save a large amount of time when tuning hundreds of bonuses.
+
+## 60. Additional quality-of-life details
+
+Small features that make the reference game's dense interface manageable:
+- resource counters show capacity as well as amount;
+- city overview exposes hourly production and upkeep;
+- global queue panel provides a single place to monitor active timers;
+- building cards show current/next level values;
+- research nodes explain which systems they affect;
+- army selection distinguishes available vs deployed units;
+- march list shows destination, ETA and return time;
+- map bookmarks avoid repeated coordinate navigation;
+- inventory filters separate materials, gear and consumables;
+- battle reports are searchable/filterable;
+- saved mail/report is protected from pruning;
+- boost panel displays active source and expiry;
+- Quick Swap presets distinguish economy, research, construction, gathering and battle roles;
+- calculators or previews show total resource/time cost before a multi-level project;
+- a Drill/sandbox mode can test army formation without spending real troops;
+- stage sweep/fast-clear reduces repetitive farming after mastery;
+- event panel displays objective progress and claim state;
+- activity history explains why a Might/Power number changed;
+- Castle upgrade results preview all new unlocks/caps;
+- resource storage overflow is explained before a reward is claimed;
+- optional low-effects mode and reduced animation setting preserve low-spec playability.
+
+---
+
+# PART XVII — CURRENT LIVE FEATURES AND VERSION DRIFT
+
+## 61. Current official store snapshot
+
+The Google Play listing available at the audit date describes:
+- four troop types;
+- six troop formations;
+- a five-hero RPG-style campaign;
+- artifacts;
+- guild alliances and warfare;
+- Guild Expedition as Guild-vs-Guild territory expansion;
+- troops not perishing in that special battleground;
+- a 2026 event called Kingdom Reckoning;
+- a one-versus-one Kingdom Clash with quests and territory rewards;
+- a trial Guild Expedition variant called Desert Storm with four guilds per group and a 60-minute duration;
+- a rule that leaving that Desert Storm trial restores troops, traps and Castle Wall, with no re-entry;
+- a 90% reduction in healing cost/time for that trial.
+
+These are current store-description facts as shown at audit time, not a guarantee those exact rules apply to every mode or future event.
+
+### KingofLords design lesson
+
+Special event modes can override the main game's casualty rules. A battle engine therefore needs a **mode policy**:
+- casualties permanent or recoverable;
+- healing cost/time multiplier;
+- wall/trap restore behavior;
+- re-entry allowed;
+- participant cap;
+- event clock;
+- scoring/territory objective.
+
+Do not hard-code one casualty policy across the whole game.
+
+## 62. Current version audit cautions
+
+- Official listing is current for broad features but not detailed formulas.
+- Official help centre gives reliable rules for specific support topics, but does not document every internal calculation.
+- Official guides from 2019 explain systems but may be outdated.
+- Community wiki is highly detailed but has maintenance/age gaps.
+- Third-party tools may contain newer calculations but remain unofficial.
+- Any exact timer, price, percentage, drop rate, unlock level, troop stat or reset schedule must be labelled as a reference snapshot with source date.
+
+---
+
+# PART XVIII — ADDITIONAL OPEN VERIFICATION ITEMS
+
+The initial deep audit already listed 20 client-verification items. Add these granular checks:
+
+21. Current exact Bag category list and subcategory navigation.
+22. Current item stack limits and expiry rules for every item type.
+23. Current mail/report folder limits and automatic pruning behavior.
+24. Current saved report/mail capacity and whether pinned items are protected.
+25. Current Castle Overview values and which hourly rates are included.
+26. Current Castle Skin passive bonus vs active visual skin behavior.
+27. Current Castle Fortify star requirements, caps and stat effects.
+28. Current difference between normal Resource buildings' storage and central Vault protection.
+29. Current food-negative behavior and any side effects by account progression.
+30. Current speed-up item category compatibility and bulk-use rules.
+31. Current Guild Coin sources and daily caps.
+32. Current Quick Swap loadout count, unlocks, and equipment restrictions.
+33. Current exact Novice Relocator eligibility period (older official material and current community references differ between 3 and 7 days).
+34. Current kingdom migration resource transfer, ranking reset, target age and protection rules.
+35. Current special-event battle policies (casualty, trap/wall restoration, re-entry and healing multiplier).
+36. Current mail/report notification and deletion behavior after app updates.
+37. Current stat stacking order across research, talents, equipment, jewels, titles, skin, familiar and buffs.
+38. Current quest/event scoring boundary when an action starts before event start and completes after it.
+39. Current resource tile arrival contention and node respawn behavior.
+40. Current exact event schedule and reset timezone by account/region.
+
+---
+
+# PART XIX — ADDITIONAL SOURCE REGISTER
+
+60. [IGG Support — Castle](https://cs-ticket.igg.com/faq/content/115032?gid=1051029902) — current support explanation of Castle progression, hourly production/upkeep, Castle Skin unlock at level 9, and Fortify unlock at level 25.
+61. [Google Play — Lords Mobile: Kingdom Wars](https://play.google.com/store/apps/details?gl=ID&id=com.igg.android.lordsmobile) — current store snapshot including 2026 Kingdom Reckoning and Guild Expedition: Desert Storm details.
+62. [Lords Mobile Wiki — Bag](https://lordsmobile.fandom.com/wiki/Bag) — five top-level inventory tabs and item classification.
+63. [Lords Mobile Wiki — Guild Coin](https://lordsmobile.fandom.com/wiki/Guild_Coin) — currency sources and help/event reward context.
+64. [Lords Mobile Wiki — Mail](https://lordsmobile.fandom.com/wiki/Mail) — mail/report folders and retention behavior.
+65. [Lords Mobile Wiki — Castle Skin](https://lordsmobile.fandom.com/wiki/Castle_Skin) — skin ownership, appearance and bonus mechanics; community source.
+66. [Lords Mobile Wiki — Quick Swap](https://lordsmobile.fandom.com/wiki/Quick_Swap) — equipment loadout profiles and unlock context.
+67. [IGG Official Tips — Migration Info](https://lordsmobile.igg.com/project/game_tool/index.php?action=play_content&cate=7) — historical official migration restrictions and scroll use.
+68. [Lords Mobile Wiki — FAQ: Kingdom relocation](https://lordsmobile.fandom.com/wiki/Frequently_Asked_Questions_%28FAQ%29) — community explanation of relocation and novice relocator use; note date discrepancy with older official guide.
+69. [Lords Mobile Wiki — Resource Tile](https://lordsmobile.fandom.com/wiki/Resource_Tile) — map resource tile types, quantities and gathering context.
+70. [Lords Mobile Wiki — Food](https://lordsmobile.fandom.com/wiki/Food) — food production/consumption and upkeep context.
+
+---
+
+## Updated deep audit status
+
+This addendum brings the audit down to the level of inventory lifecycle, report retention, city summary, castle skin/fortification, kingdom relocation, modifier aggregation and current event-specific battle policies.
+
+It does not change the core limitation: this is a design audit of the reference game and a specification for KingofLords. The repository still has no game code or executable, so zero implementation bugs cannot yet be claimed. The documented checks become mandatory regression gates once each corresponding subsystem exists.
