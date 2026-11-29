@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths:
       - "src/**"
+      - "tests/**"
+      - "docs/VERTICAL_SLICE_IMPLEMENTATION.md"
+      - "README.md"
       - "src-tauri/**"
       - "index.html"
       - "package.json"
