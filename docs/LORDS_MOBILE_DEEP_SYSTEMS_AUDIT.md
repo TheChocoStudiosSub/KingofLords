@@ -28,7 +28,7 @@ It is also not possible to guarantee zero bugs from a design audit. The purpose 
 
 ### Research limitations
 
-Some Fandom pages return access errors to automated readers, so those systems were cross-checked through search excerpts, the official IGG guide hub, IGG support snippets, current store metadata, and other accessible guides. The official Google Play listing was updated on 27 November 2026 and describes the game as online-only, with 4 troop types, 6 troop formations, a 5-hero RPG campaign, artifacts, guild expedition, and 3D animated battles. That is a current feature snapshot, not a full technical specification.
+Some Fandom pages return access errors to automated readers, so those systems were cross-checked through search excerpts, the official IGG guide hub, IGG support snippets, current store metadata, and other accessible guides. The Google Play page fetched on 30 November 2026 displays listing metadata updated 31 July 2026 and the Transformers collaboration in its visible update text. Its broad feature description confirms the online requirement, four troop types, six formations, a five-Hero campaign, Artifacts, Guild Expedition and 3D battle presentation. Later feature/event changes are tracked separately through version history (including App Store release notes and third-party release mirrors); the Play page's visible metadata date must not be represented as a November update.
 
 The detailed numbers in community guides must never be copied blindly into KingofLords. They are useful to understand relationships and edge cases, not to define our balance.
 
@@ -2713,7 +2713,7 @@ Sources are grouped by confidence. Search excerpts and page snapshots were revie
 
 ## A. Official/current sources
 
-1. [Lords Mobile — Google Play listing](https://play.google.com/store/apps/details?gl=ID&id=com.igg.android.lordsmobile) — updated 27 November 2026; current high-level feature snapshot including online requirement, 4 troop types, 6 formations, five-hero RPG campaign, Guild Expedition, artifacts, guild warfare and 3D battle presentation.
+1. [Lords Mobile — Google Play listing](https://play.google.com/store/apps/details?gl=ID&id=com.igg.android.lordsmobile) — page fetched 30 November 2026; displayed update date is 31 July 2026. Broad feature snapshot: online requirement, 4 troop types, 6 formations, five-Hero campaign, Guild Expedition, Artifacts and 3D battle presentation; visible update text features Transformers.
 2. [IGG Customer Support — Castle](https://cs-ticket.igg.com/faq/content/115032?gid=1051029902) — Castle as main progression gate, hourly resource production/food upkeep view, early resource building level exception, Castle skin and fortification unlock notes.
 3. [IGG Official Game Tips Hub](https://lordsmobile.igg.com/project/game_tool/) — official guide categories for Game Guide, Heroes, Elite Stages, Equipment, Hunting, Darknests, Jewels, Other Tips and helper calculators.
 4. [IGG Official Hunting Guide](https://lordsmobile.igg.com/project/game_tool/index.php?action=play_content&cate=4) — hero lineups, monster strength type, hero role examples, and Leader equipment condition. Published 15 April 2019.
@@ -3172,10 +3172,10 @@ The Google Play listing available at the audit date describes:
 - guild alliances and warfare;
 - Guild Expedition as Guild-vs-Guild territory expansion;
 - troops not perishing in that special battleground;
-- a 2026 event called Kingdom Reckoning;
+- a 2026 event called Kingdom Reckoning, introduced in the version history indexed around October 2026;
 - a one-versus-one Kingdom Clash with quests and territory rewards;
-- a trial Guild Expedition variant called Desert Storm with four guilds per group and a 60-minute duration;
-- a rule that leaving that Desert Storm trial restores troops, traps and Castle Wall, with no re-entry;
+- a trial Guild Expedition variant called Desert Storm, whose version 2.210 release notes (November 2026) describe four guilds per group and a 60-minute duration;
+- a rule that leaving that Desert Storm trial prevents re-entry and restores wounded troops, traps and Castle Wall, according to the version 2.210 release notes;
 - a 90% reduction in healing cost/time for that trial.
 
 These are current store-description facts as shown at audit time, not a guarantee those exact rules apply to every mode or future event.
@@ -3234,7 +3234,7 @@ The initial deep audit already listed 20 client-verification items. Add these gr
 # PART XIX — ADDITIONAL SOURCE REGISTER
 
 60. [IGG Support — Castle](https://cs-ticket.igg.com/faq/content/115032?gid=1051029902) — current support explanation of Castle progression, hourly production/upkeep, Castle Skin unlock at level 9, and Fortify unlock at level 25.
-61. [Google Play — Lords Mobile: Kingdom Wars](https://play.google.com/store/apps/details?gl=ID&id=com.igg.android.lordsmobile) — current store snapshot including 2026 Kingdom Reckoning and Guild Expedition: Desert Storm details.
+61. [Google Play — Lords Mobile](https://play.google.com/store/apps/details?id=com.igg.android.lordsmobile) — broad feature listing and Transformers update text; page metadata displayed 31 July 2026 when fetched on 30 November 2026. Do not use this listing as the source for the later Kingdom Reckoning / Desert Storm release notes.
 62. [Lords Mobile Wiki — Bag](https://lordsmobile.fandom.com/wiki/Bag) — five top-level inventory tabs and item classification.
 63. [Lords Mobile Wiki — Guild Coin](https://lordsmobile.fandom.com/wiki/Guild_Coin) — currency sources and help/event reward context.
 64. [Lords Mobile Wiki — Mail](https://lordsmobile.fandom.com/wiki/Mail) — mail/report folders and retention behavior.
@@ -4328,8 +4328,8 @@ This applies to:
 88. [Lords Tools — Event Calendar](https://lordstools.com/event-calendar) — community-tracked recurring event schedule, with current countdowns and caveat that schedules can change.
 89. [Top Game Strategies — Hero Stages Guide](https://topgamestrategies.com/games/lords-mobile/beginner-to-pro/lords-mobile-hero-stages-unlocking-heroes-guide) — updated 31 August 2026; stamina planning, medal targeting and Sweep strategy.
 90. [Lords Mobile Attack Guide (2026)](https://topgamestrategies.com/guide/lords-mobile-attack-guide-2026) — modern community explanation of Phalanx/Wedge frontlines and matchup context.
-91. [Lords Mobile Official Google Play listing](https://play.google.com/store/apps/details?id=com.igg.android.lordsmobile) — current store snapshot: Kingdom Reckoning and Guild Expedition: Desert Storm rule summaries, updated November 2026.
-92. [Lords Mobile Official Apple App Store listing](https://apps.apple.com/us/app/lords-mobile-kingdom-wars/id1071976327) — current-facing event summary for Kingdom Reckoning and Desert Storm.
+91. [Lords Mobile Google Play listing](https://play.google.com/store/apps/details?id=com.igg.android.lordsmobile) — broad feature description and visible Transformers update text; displayed metadata date 31 July 2026 when fetched 30 November 2026. Later version-specific event notes are sourced separately.
+92. [Lords Mobile Apple App Store version history](https://apps.apple.com/us/app/lords-mobile-kingdom-wars/id1071976327) — version-specific release history; Kingdom Reckoning/Desert Storm are tracked in release notes rather than attributed to the Google Play listing. See also source entries added in Part XXVIII.
 93. [IGG Official Game Tips Hub](https://lordsmobile.igg.com/project/game_tool/) — official categories and calculators.
 94. [Lords Mobile Wiki — Resource Tile](https://lordsmobile.fandom.com/wiki/Resource_Tile) — tile level, gathering rates and material grade context.
 95. [Let's Talk About Proper Way To Build Troops](https://lordsmobile.org/lets-talk-about-proper-way-to-build-troops/) — historical troop squad/tier order explanation.
@@ -5056,3 +5056,301 @@ Sources: [Lords Mobile Wiki — Limited Challenge](https://lordsmobile.fandom.co
 114. [Gameplay Tips — Lords Mobile Events Guide](https://gameplay.tips/guides/4280-lords-mobile.html) — historical event guide including Limited Challenge and Guild Fest.
 115. [Lords Mobile Wiki — Guild Bash](https://lordsmobile.fandom.com/wiki/Guild_Bash) — guild score, summon milestones, boss and loot behavior.
 116. [Lords Mobile Official Apple App Store listing](https://apps.apple.com/id/app/lords-mobile-kingdom-wars/id1071976327?platform=vision) — Army Colosseum and Guild Showdown event optimization summary.
+
+
+---
+
+# PART XXVII — FIFTH-PASS HERO ENDGAME: BATTLE SPIRIT, HEROIC SAGA AND ARMAMENTS
+
+## 99. Heroic Saga is a long-term hero assignment and reward-progression system
+
+### Official release-note facts
+
+The App Store version history describes Heroic Saga as unlocking when at least one Hero reaches Rank 8, has fully equipped Trophies, and unlocks Battle Spirit. It is accessed through the Hero Statue. Players assign Heroes to Saga Quests, earn rewards, increase Saga Level, unlock higher quest grades, and increase the number of Hero assignments.
+
+The version note lists three important reward families:
+- Gold/Silver Dragonscales, used to unlock and enchant Armaments;
+- Infantry, Cavalry, Ranged and Siege Engine Recast Dice, used to change selected Armament effect values;
+- Horn of Strength, Feather of Dexterity and Eye of Intelligence, used to increase Hero Battle Spirit Level.
+
+Source: [Apple App Store version history, Lords Mobile](https://apps.apple.com/us/app/lords-mobile-kingdom-wars/id1071976327); version 2.208 is indexed with release date 21 October 2026 in third-party store-history tracking.
+
+### Community-researched detail
+
+The November 2026 Lords Tools guide describes the three systems as interconnected:
+- Saga quests produce Armament and Battle Spirit materials.
+- Saga Level increases quest quality/grade and the number of Heroes that can be assigned.
+- Hero Battle Spirit level and Armament Points can affect the chance of receiving an additional Saga chest.
+- Higher quest grades increase Saga EXP and reward quality.
+- Saga is an asynchronous assignment loop rather than another live battle mode.
+
+The guide reports example quest grades and durations:
+- Common: 30 minutes;
+- Uncommon: 30 minutes;
+- Rare: 60 minutes;
+- Epic: 60 minutes;
+- Legendary: 120 minutes.
+
+It also reports a maximum Saga Level of 10. These are community-observed client figures and should be verified in the current client before numerical parity work.
+
+Source: [Lords Tools — Heroic Saga, Battle Spirit and Hero Armaments](https://lordstools.com/blog/heroic-saga-battle-spirit-hero-armaments), published 1 November 2026 and updated 25 November 2026; [Lords Atlas — Heroic Saga: Armaments and Battle Spirit](https://lordsmobile.win/en/guides/heroic-saga).
+
+### Why this matters
+
+Heroic Saga adds a new progression loop on top of the Hero roster:
+1. Rank and Trophy progression unlock Battle Spirit.
+2. Battle Spirit unlocks Heroic Saga.
+3. Saga Quests use Heroes as assigned workers.
+4. Completed Quests grant Saga EXP and reward chests/materials.
+5. Materials improve Battle Spirit and Armaments.
+6. Stronger Battle Spirit and Armaments affect Hero Colosseum/army stats and may improve Saga reward-chest chances.
+7. The player repeats higher-grade Quests.
+
+This is a progression loop that consumes Hero availability. It must not be implemented as a button that grants random loot.
+
+### KingofLords equivalent: Heroic Chronicle
+
+Create an original Heroic Chronicle system only after the basic Hero roster and campaign are stable:
+- Heroes can be assigned to timed Chronicle missions;
+- each mission has role/trait/rarity requirements;
+- a Hero assigned to a mission cannot be placed into another exclusive assignment if the rules say so;
+- quest grade controls time, reward pool and Chronicle EXP;
+- Chronicle Level increases assignment capacity and unlocks advanced missions;
+- mission result is stored and claimable once;
+- no paid chest or copied item names.
+
+### Chronicle data model
+
+\`ChronicleMissionDefinition\`:
+- missionId;
+- grade;
+- durationSeconds;
+- heroSlotCount;
+- requiredHeroTags;
+- optionalHeroTags;
+- powerRequirement;
+- rewardTableId;
+- chronicleExp;
+- bonusChestRule;
+- unlockRequirement;
+- rulesetVersion.
+
+\`ChronicleAssignment\`:
+- assignmentId;
+- missionId;
+- assignedHeroIds;
+- startedAt;
+- completesAt;
+- status;
+- statSnapshot;
+- resultId;
+- rewardClaimId.
+
+### Edge cases
+
+- one Hero is assigned to two missions;
+- a Hero is assigned to a mission while already deployed in an army;
+- the Hero reaches Rank 8 while the Saga panel is open;
+- an assigned Hero is upgraded while the mission runs;
+- a mission's reward table changes before completion;
+- the player changes the device clock;
+- two missions finish at the same timestamp;
+- mission completion is processed twice after reopening;
+- a bonus-chest roll is accidentally treated as a guaranteed reward;
+- a save is migrated while an assignment is active;
+- an Hero definition is retired but an assignment references it.
+
+## 100. Battle Spirit is a separate Hero Colosseum progression layer
+
+### Reference behavior
+
+The official version note ties Battle Spirit to a Hero reaching Rank 8 with complete Trophies. Battle Spirit levels improve Hero strength in Hero Colosseum. The three named material families are Horn of Strength, Feather of Dexterity and Eye of Intelligence.
+
+The November 2026 community guide explains that Battle Spirit and Armaments are not the same system:
+- Battle Spirit improves the Hero's Strength, Dexterity and Intelligence in Hero Colosseum;
+- Battle Spirit is one of the inputs feeding Heroic Saga;
+- Battle Spirit is not a generic troop ATK bonus that should automatically apply to every world-map march.
+
+Sources: [Apple App Store release note](https://apps.apple.com/us/app/lords-mobile-kingdom-wars/id1071976327), [Lords Tools Heroic Saga guide](https://lordstools.com/blog/heroic-saga-battle-spirit-hero-armaments).
+
+### KingofLords equivalent
+
+Keep separate attributes for:
+- Hero base combat stats;
+- army-command bonuses;
+- Hero Arena stats;
+- Chronicle/mission qualification stats.
+
+If a future Battle Spirit-like track is introduced, define the context it affects. Do not automatically add its values to every Hero/army calculation.
+
+### Data contract
+
+- heroId;
+- spiritLevel;
+- strengthBonus;
+- dexterityBonus;
+- intelligenceBonus;
+- requiredMaterialType;
+- requiredMaterialCount;
+- maxLevel;
+- activeContexts;
+- effectVersion.
+
+### Edge cases
+
+- Battle Spirit affects Arena only but leaks into field army.
+- Material is consumed but level does not increase.
+- Hero reaches the cap and still receives materials.
+- A balance patch changes one attribute but not its saved state.
+- Hero Arena recalculation uses stale Battle Spirit values.
+- Chronicle bonus-chest probability counts Battle Spirit twice.
+
+## 101. Hero Armaments add a third stat-bearing equipment layer
+
+### Community-researched behavior
+
+The November 2026 Lords Tools guide describes Armaments as Hero-associated equipment effects:
+- Armaments can be unlocked/enhanced using Dragonscales.
+- Silver Dragonscale can reroll the effect set for a Hero and may change the number of effects.
+- Gold Dragonscale can reroll a selected effect slot while leaving other effect slots intact.
+- The player previews the new result before applying it.
+- Recast Dice change the value of a selected effect without changing its effect type.
+- Dice are troop-family-specific (Infantry, Cavalry, Ranged, Siege Engine).
+- Recast results are only applicable if the new value is higher than the current value, according to the guide.
+- A grade of dice has a range/cap; a lower grade may no longer be usable after the current effect exceeds that grade's maximum.
+- Duplicate effect types can occur.
+- Armament Points summarize Armament strength and are used in some Saga calculations.
+
+This information is from a third-party guide, not a published official formula. Treat exact numeric ranges as community-observed and subject to in-client verification.
+
+Source: [Lords Tools — Heroic Saga, Battle Spirit and Hero Armaments](https://lordstools.com/blog/heroic-saga-battle-spirit-hero-armaments), updated 25 November 2026; [Lords Atlas — Heroic Saga](https://lordsmobile.win/en/guides/heroic-saga).
+
+### Effect families documented by the guide
+
+The guide groups effects into:
+- troop-family ATK / DEF / HP;
+- Army ATK / DEF / HP;
+- Darknest-specific combat effects;
+- traps;
+- Army Capacity;
+- travel/gathering/supply speed;
+- construction/research/training speed;
+- Pact merge speed;
+- Familiar training EXP and supply capacity.
+
+These are context-specific modifiers. A construction effect does not become a Colosseum battle bonus simply because it belongs to the same Armament.
+
+### Enchant versus recast
+
+| Action | Changes | KingofLords interpretation |
+|---|---|---|
+| Silver-style enchant | Rerolls the full effect set, potentially changing count and type | Full replacement preview; retain old set until confirmation |
+| Gold-style enchant | Rerolls one selected effect slot | Selective reroll; other effects remain untouched |
+| Recast | Changes only a value for one existing effect | Numeric optimization; preserve effect identity |
+
+### KingofLords equivalent: Hero Relic Insignia
+
+Do not copy Armament naming or exact effect tables. An original Hero Relic Insignia could use:
+- limited effect slots;
+- full reroll material;
+- single-slot reroll material;
+- value-only tuning item;
+- clear preview/accept/cancel;
+- stat-context filtering;
+- no hidden loss of existing effects.
+
+For initial KingofLords scope, avoid a random-roll upgrade system entirely. Use deterministic crafted effects first. A reroll system is late-game complexity and creates a large balancing/test burden.
+
+### Data model
+
+\`HeroArmament\`:
+- armamentId;
+- heroId;
+- slotType;
+- effectSlots[];
+- armamentPoints;
+- version;
+- locked;
+- equippedAt.
+
+\`ArmamentEffect\`:
+- effectId;
+- statId;
+- value;
+- troopFamily;
+- battleContext;
+- condition;
+- stackingGroup;
+- rollGrade;
+- sourceVersion.
+
+\`RerollPreview\`:
+- previewId;
+- armamentId;
+- selectedSlot;
+- candidateEffects;
+- costSnapshot;
+- generatedAt;
+- expiresAt;
+- acceptedAt;
+- resultTransactionId.
+
+### Critical invariants
+
+- Previewing a reroll must not mutate the current Armament.
+- Cancelling a preview must not consume its material.
+- Applying a result must be atomic.
+- One reroll cannot consume material twice.
+- A single-slot reroll must preserve all other slots.
+- A full reroll may change the number of effects only if the rules explicitly allow it.
+- Duplicate effect types must follow an explicit stacking rule.
+- Recast Dice type must match the target Hero's troop family.
+- A Recast result that is not better must not overwrite the current value.
+- The UI must state the effect context, such as Hero Colosseum, army march, Darknest, or construction.
+- Armament Points must be derived from the effect state, not independently edited.
+- Chronicle reward bonus must not count Armament Points twice.
+- Hero Arena, army battle and development calculations must use separate modifier contexts.
+
+## 102. Latest version/event evidence: date and source provenance correction
+
+### Evidence observed during this pass
+
+- Google Play listing fetched on 30 November 2026 shows visible listing metadata updated 31 July 2026 and a Transformers collaboration in its visible update text. It confirms broad feature pillars but is not the source for all later event release notes.
+- Third-party release-history tracker AppDashboard reports Google Play version 2.210 dated 24 November 2026, with Desert Storm trial changes, and version 2.209 dated 30 October 2026 with Kingdom Reckoning. Another tracker reports 2.210 on 25 November. These are third-party mirrors, not official app-store metadata.
+- Apple App Store release-history search results for version 2.210 describe Heroic Saga / Battle Spirit / Armaments; the related feature was already present in version 2.208 (21 October 2026) according to another store-history record.
+- Apple App Store version 2.175 (28 September 2025) is indexed with the initial Kingdom Reckoning and Desert Storm feature description. Later release notes update the trial mode rules.
+
+### Correct source mapping
+
+| Claim | Correct evidence source | Confidence |
+|---|---|---|
+| Four troop types, six formations, five-Hero campaign, Artifact Hall, online requirement | Google Play listing | Official description |
+| Transformers collaboration visible in current Google Play listing | Google Play What's New | Official listing, metadata shows Jul 31 2026 |
+| Kingdom Reckoning, 1v1 rival Kingdom and delayed merge | Version-history notes (App Store / release tracker) | Official release-note text surfaced through store history; exact in-game conditions remain subject to client |
+| Guild Expedition: Desert Storm, 4 guilds, 60 minutes, healing -90%, no re-entry/restore | Version 2.210 release notes / later version-history pages | Official release-note text surfaced through store history; confirm current event panel |
+| Heroic Saga, Battle Spirit and Armaments | Version 2.208 / 2.210 release notes | Official release-note text; detailed roll math from community sources |
+
+The earlier wording in this audit that attributed Kingdom Reckoning and Desert Storm details to the current Google Play listing was too broad. The event mechanics remain relevant, but their source attribution is corrected here.
+
+---
+
+# PART XXVIII — FIFTH-PASS SOURCE REGISTER ADDITIONS
+
+117. [Apple App Store — Lords Mobile version history](https://apps.apple.com/us/app/lords-mobile-kingdom-wars/id1071976327) — release notes for Heroic Saga and Battle Spirit; version 2.208 is indexed with a 21 October 2026 release date in third-party history.
+118. [Lords Tools — Heroic Saga, Battle Spirit and Hero Armaments](https://lordstools.com/blog/heroic-saga-battle-spirit-hero-armaments) — published 1 November 2026, updated 25 November 2026; interlocking progression, Saga grades, Armament enchant/recast, reward types and effect families.
+119. [Lords Atlas — Heroic Saga: Armaments and Battle Spirit](https://lordsmobile.win/en/guides/heroic-saga) — recent community client reference; quest grades, time, Hero assignment, chest reward and Recast Dice context.
+120. [AppDashboard — Lords Mobile version history](https://appdashboard.app/app/com.igg.android.lordsmobile) — third-party release-history mirror reporting v2.206 (16 October 2026) and Heroic Saga. Use as corroboration only.
+121. [AppDashboard — Lords Mobile event update history](https://appdashboard.app/app/com.igg.android.lordsonline_tw) — third-party mirror reporting v2.210 (24 November 2026) Desert Storm and v2.209 (30 October 2026) Kingdom Reckoning; verify in current client.
+122. [AppMetis — Lords Mobile version history](https://appmetis.com/apps/google-play/lords-mobile-kingdom-wars--com.igg.android.lordsmobile) — third-party tracker reporting version 2.211 on 25 November 2026; cross-check the in-game update panel.
+123. [Google Play — Lords Mobile](https://play.google.com/store/apps/details?id=com.igg.android.lordsmobile) — broad official feature page and visible Transformers update text; displayed page metadata update is 31 July 2026 when fetched 30 November.
+124. [IGG Official Darknests Guide](https://lordsmobile.igg.com/project/game_tool/index.php?action=play_content&cate=5) — official 2019 behavior: two-person minimum rally, wait times, Shield/Battle Fury exceptions, Dark Essence and special casualty routing; also gives enemy leader/scout analysis.
+125. [IGG Official Equipment Guide](https://lordsmobile.igg.com/project/game_tool/index.php?action=play_content&cate=3) — separate Construction, Research, Gold, Monster Hunt, Familiar and troop-type equipment contexts; published 15 April 2019.
+126. [Lords Mobile Wiki — Hero Stage](https://lordsmobile.fandom.com/wiki/Hero_Stage) — chapter/stage structure, Normal/Elite/Challenge, stamina, crowns and Sweep; community snapshot, may be stale.
+127. [Lords Mobile Wiki — Stamina](https://lordsmobile.fandom.com/wiki/Stamina) — stamina regeneration, cap and stage costs; community snapshot, may be stale.
+128. [Lords Mobile Wiki — Familiar](https://lordsmobile.fandom.com/wiki/Familiar) — Elder awakening, Army Talents, slot unlocks and trigger rules; community snapshot.
+129. [Lords Mobile Official/Origin Familiar Awakening FAQ](https://lordsmobile.org/guide-guide-to-the-new-familiar-awakening-feature/) — Familiar must reach Elder, Talent Orbs required, and Familiar Battle Slots unlocked through Academy research (historical guide).
+130. [Lords Mobile Wiki — Resource Tile](https://lordsmobile.fandom.com/wiki/Resource_Tile) — tile throughput and material grade context; community snapshot.
+131. [Lords Mobile Wiki — Vergeway: Verge Guardians](https://lordsmobile.fandom.com/wiki/Vergeway:_Verge_Guardians) — Aether use, regeneration, card unlock and duplicate upgrade behavior.
+132. [Lords Atlas — Verge Guardians](https://lordsmobile.win/en/guides/verge-guardians-and-strength-in-numbers) — recent community guide describing stage limit/retry, Aether and card duplicates.
+133. [Lords Mobile Wiki — Colosseum](https://lordsmobile.fandom.com/wiki/Colosseum) — Hero Colosseum attack/defence lineups and ranking; community snapshot.
+134. [Lords Mobile Official Update 2.177](https://store.steampowered.com/oldnews/?appgroupname=Lords+Mobile&appids=1041320&feed=steam_community_announcements&l=danish) — Army Colosseum and related event rule updates; official announcement mirrored on Steam.
