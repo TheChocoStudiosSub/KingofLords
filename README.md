@@ -11,21 +11,37 @@
 - **Performance constraint:** Designed and tested for low-spec Windows PCs, including 4 GB RAM devices.
 - **Desktop/update direction:** Lightweight desktop shell and automatic updater; implementation stack remains subject to a verified prototype.
 
-## Design documentation
+## Project knowledge and engineering documents
 
-- [Lords Mobile Systems Audit](docs/LORDS_MOBILE_SYSTEM_AUDIT.md) — detailed inventory of reference mechanics, KingofLords adaptations, offline/AI replacements, priority roadmap, risks, and acceptance criteria.
-- [Lords Mobile Deep Systems Audit](docs/LORDS_MOBILE_DEEP_SYSTEMS_AUDIT.md) — deeper mechanical reference, building-by-building behavior, queues/timers, troops/formations, heroes, familiars, equipment, world map, events, guild systems, offline simulation, save/update safety, edge cases, and regression tests.
+- [Reference Knowledge Base](docs/REFERENCE_KNOWLEDGE_BASE.md) — consolidated study notes covering the major gameplay systems, reference patterns, progression loops, and adaptation principles.
+- [System Interaction Map](docs/SYSTEM_INTERACTION_MAP.md) — system ownership boundaries, dependency graph, domain events, transaction boundaries, cross-system flows, and failure scenarios.
+- [KingofLords Canonical Rulebook](docs/KINGOFLORDS_CANONICAL_RULEBOOK.md) — implementation contracts for state, economy, timers, battles, troops, Heroes, AI, saves, updates, performance, and definition of done.
+- [Research Evidence Ledger](docs/RESEARCH_EVIDENCE_LEDGER.md) — source-confidence policy, version/date corrections, source clusters, and open verification requirements.
+- [Lords Mobile Systems Audit](docs/LORDS_MOBILE_SYSTEM_AUDIT.md) — initial inventory of reference mechanics, adaptations, roadmap, risks, and acceptance criteria.
+- [Lords Mobile Deep Systems Audit](docs/LORDS_MOBILE_DEEP_SYSTEMS_AUDIT.md) — detailed mechanical reverse-design audit with building behavior, queues/timers, battles, Heroes, Familiars, equipment, events, edge cases, current feature notes, and regression tests.
+
+## Audit coverage
+
+The deep reference audit now contains **28 parts, 103 numbered sections, 134 source entries, and 220 regression checks across 5,357 lines**. It includes five research passes covering:
+- city/economy, buildings, research, troops, formations and battle;
+- Heroes, Familiars, equipment, jewels, artifacts and Armaments;
+- world map, gathering, monster hunt, Darknests and casualty policies;
+- guild systems, Guild Fest/Bash/Showdown, Kingdom events, Vergeway and Limited Challenge;
+- Heroic Saga, Battle Spirit, current version/event evidence and source corrections.
+
+The source ledger distinguishes official descriptions, historical IGG guides, community references, third-party calculators and design inference. Exact live-client values remain marked for verification where sources are stale or conflicting.
 
 ## Development rules
 
 1. Reproduce gameplay patterns at the systems level, not proprietary implementation or expressive content.
-2. Do not copy Lords Mobile/IGG code, art, UI, names, characters, monsters, lore, audio, maps, or levels.
+2. Do not copy Lords Mobile/IGG code, art, UI, names, characters, monsters, lore, audio, maps, levels, or other protected expressive content.
 3. Build connected mechanics, not placeholder menus.
 4. Keep the first playable scope small and fully testable before expanding.
 5. Save data must survive game updates.
 6. Offline progression must not depend on a continuously running server.
 7. Keep multiplayer and cloud infrastructure out of the initial offline testing milestone.
+8. Do not claim a feature or test is complete because its screen or animation exists; verify the underlying state transitions and persistence.
 
 ## Current status
 
-**Reference audit expanded through four research passes.** The deep audit now covers 26 parts, 99 numbered sections, 116 source entries, and 220 regression checks across 5,059 lines. Added coverage includes rally stat authority, formation geometry, troop tier allocation, Hero and Army Colosseum separation, Hero Stage progression, Familiar awakening, conditional gear/artifact effects, mode-specific casualty rules, Monster Hunt streaks, Guild Fest/Bash/Showdown, Kingdom Reckoning, Guild Expedition, Vergeway, and Limited Challenge. This is a design specification, not proof that the game is bug-free: no playable game implementation has been committed yet. The next milestone is a vertical slice proving city rendering, resource production, construction timers, save/load, and offline progression.
+**Reference study and engineering specification documented.** No playable game implementation has been committed yet. The next milestone is a vertical slice proving city rendering, resource production, construction timers, save/load, and offline progression on the target low-spec Windows device.
