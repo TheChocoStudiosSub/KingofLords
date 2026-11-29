@@ -17,9 +17,9 @@
 - [System Interaction Map](docs/SYSTEM_INTERACTION_MAP.md) — system ownership boundaries, dependency graph, domain events, transaction boundaries, cross-system flows, and failure scenarios.
 - [KingofLords Canonical Rulebook](docs/KINGOFLORDS_CANONICAL_RULEBOOK.md) — implementation contracts for state, economy, timers, battles, troops, Heroes, AI, saves, updates, performance, and definition of done.
 - [Research Evidence Ledger](docs/RESEARCH_EVIDENCE_LEDGER.md) — source-confidence policy, version/date corrections, source clusters, and open verification requirements.
+- [Vertical Slice 0.2.0](docs/VERTICAL_SLICE_IMPLEMENTATION.md) — current city, economy, research and troop-training implementation, save compatibility, and verification boundary.
 - [Lords Mobile Systems Audit](docs/LORDS_MOBILE_SYSTEM_AUDIT.md) — initial inventory of reference mechanics, adaptations, roadmap, risks, and acceptance criteria.
 - [Lords Mobile Deep Systems Audit](docs/LORDS_MOBILE_DEEP_SYSTEMS_AUDIT.md) — detailed mechanical reverse-design audit with building behavior, queues/timers, battles, Heroes, Familiars, equipment, events, edge cases, current feature notes, and regression tests.
-- [Vertical Slice 0.1.0](docs/VERTICAL_SLICE_IMPLEMENTATION.md) — current playable-scope implementation, local setup, save behavior, and verification boundary.
 
 ## Audit coverage
 
@@ -37,15 +37,15 @@ The source ledger distinguishes official descriptions, historical IGG guides, co
 1. Reproduce gameplay patterns at the systems level, not proprietary implementation or expressive content.
 2. Do not copy Lords Mobile/IGG code, art, UI, names, characters, monsters, lore, audio, maps, levels, or other protected expressive content.
 3. Build connected mechanics, not placeholder menus.
-4. Keep the first playable scope small and fully testable before expanding.
-5. Save data must survive game updates.
+4. Keep each playable milestone small and fully testable before expanding.
+5. Save data must survive game updates through explicit migrations.
 6. Offline progression must not depend on a continuously running server.
 7. Keep multiplayer and cloud infrastructure out of the initial offline testing milestone.
 8. Do not claim a feature or test is complete because its screen or animation exists; verify the underlying state transitions and persistence.
 
 ## Current implementation
 
-**Vertical Slice 0.1.0 is implemented in the repository.** It contains a Canvas 2D city view, seven building types, five resources, timestamp-based production, one construction queue, building upgrades, local save/backup recovery, and offline catch-up. The domain test suite currently covers 14 regression cases.
+**Vertical Slice 0.2.0** includes a Canvas 2D city, seven buildings, five resources, construction upgrades, five research nodes, four troop families, one research queue, one training queue, offline simulation and v1-to-v2 save migration. The automated suite currently contains 23 regression tests.
 
 - App source: `src/`
 - Domain rules: `src/domain/`
@@ -55,4 +55,4 @@ The source ledger distinguishes official descriptions, historical IGG guides, co
 - Tauri desktop shell: `src-tauri/`
 - Windows build workflow: `.github/workflows/desktop-build.yml`
 
-The Windows NSIS installer is **not yet verified**. The source has passed the available local domain tests and TypeScript type check, but the npm registry was unreachable in the current build environment, so Vite production bundling could not be run here. The workflow is configured to perform the clean dependency install, test, frontend build, and Windows installer build on GitHub Actions. The packaged app still needs to be opened offline and measured on the actual 4 GB RAM target laptop before the provisional Tauri stack is approved.
+Windows packaging previously failed because the Windows icon file was missing. An original KingofLords icon is now included and registered in the bundle configuration; the updated installer workflow must verify the corrected packaging. The packaged app still needs a cold-start/offline/save test and memory measurement on the actual 4 GB RAM Windows machine before the provisional Tauri stack is approved.

@@ -1,6 +1,6 @@
 [package]
 name = "kingoflords"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline kingdom strategy game"
 authors = ["The Choco Studios"]
 edition = "2021"

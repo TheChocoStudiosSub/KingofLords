@@ -11,15 +11,30 @@ class MemoryStorage implements SaveStorage {
 }
 const BASE_TIME = 1_800_000_000_000;
 
-test("a valid save can be written and loaded", () => {
-  const storage = new MemoryStorage(); const state = createNewGame(BASE_TIME);
-  const saved = saveGame(state, storage, BASE_TIME + 1); const loaded = loadGame(storage);
+test("a valid v2 save can be written and loaded", () => {
+  const storage = new MemoryStorage(), state = createNewGame(BASE_TIME), saved = saveGame(state, storage, BASE_TIME + 1), loaded = loadGame(storage);
   assert.equal(saved.lastSavedAt, BASE_TIME + 1); assert.equal(loaded.kind, "current");
-  if (loaded.kind === "current") { assert.equal(loaded.state.player.id, "player-local-001"); assert.equal(loaded.state.resources.timber, 950); }
+  if (loaded.kind === "current") { assert.equal(loaded.state.player.id, "player-local-001"); assert.equal(loaded.state.resources.timber, 950); assert.equal(loaded.state.schemaVersion, 2); }
+});
+
+test("v1 saves migrate without losing existing buildings, resources or construction", () => {
+  const storage = new MemoryStorage(), state = createNewGame(BASE_TIME);
+  state.construction = { id: "old-job", buildingId: "building-farmstead", targetLevel: 2, startedAt: BASE_TIME, completesAt: BASE_TIME + 18_000, durationMs: 18_000, cost: { timber: 110, stone: 40 } };
+  const legacy: Record<string, unknown> = JSON.parse(JSON.stringify(state));
+  legacy.schemaVersion = 1; delete legacy.researchLevels; delete legacy.researchJob; delete legacy.troops; delete legacy.trainingJob;
+  storage.setItem(SAVE_KEYS.current, JSON.stringify(legacy));
+  const loaded = loadGame(storage);
+  assert.equal(loaded.kind, "current");
+  if (loaded.kind === "current") {
+    assert.equal(loaded.migrated, true); assert.equal(loaded.state.schemaVersion, 2);
+    assert.equal(loaded.state.resources.food, 720); assert.equal(loaded.state.construction?.id, "old-job");
+    assert.equal(loaded.state.researchLevels.agriculture, 0); assert.equal(loaded.state.troops.infantry, 0);
+  }
+  const persisted = JSON.parse(storage.getItem(SAVE_KEYS.current) ?? "null"); assert.equal(persisted.schemaVersion, 2);
 });
 
 test("corrupt primary save recovers from the last valid backup", () => {
-  const storage = new MemoryStorage(); const first = createNewGame(BASE_TIME); saveGame(first, storage, BASE_TIME + 1);
+  const storage = new MemoryStorage(), first = createNewGame(BASE_TIME); saveGame(first, storage, BASE_TIME + 1);
   const second = createNewGame(BASE_TIME + 10); second.resources.food = 1_100; saveGame(second, storage, BASE_TIME + 11);
   storage.setItem(SAVE_KEYS.current, "{ definitely not json"); const loaded = loadGame(storage);
   assert.equal(loaded.kind, "backup"); if (loaded.kind === "backup") assert.equal(loaded.state.resources.food, 720);
@@ -27,10 +42,16 @@ test("corrupt primary save recovers from the last valid backup", () => {
 });
 
 test("save rejects invalid state without overwriting a known-good save", () => {
-  const storage = new MemoryStorage(); const good = createNewGame(BASE_TIME); saveGame(good, storage, BASE_TIME + 1);
-  const before = storage.getItem(SAVE_KEYS.current); const invalid = structuredClone(good); invalid.resources.food = -20;
+  const storage = new MemoryStorage(), good = createNewGame(BASE_TIME); saveGame(good, storage, BASE_TIME + 1);
+  const before = storage.getItem(SAVE_KEYS.current), invalid = structuredClone(good); invalid.resources.food = -20;
   assert.throws(() => saveGame(invalid, storage, BASE_TIME + 2), /tidak lolos validasi/);
   assert.equal(storage.getItem(SAVE_KEYS.current), before);
+});
+
+test("save rejects research levels that are locked by the current Academy level", () => {
+  const storage = new MemoryStorage(), invalid = createNewGame(BASE_TIME); invalid.researchLevels.metallurgy = 1;
+  assert.throws(() => saveGame(invalid, storage, BASE_TIME + 1), /tidak lolos validasi/);
+  assert.equal(storage.getItem(SAVE_KEYS.current), null);
 });
 
 test("an empty storage is reported as a new game", () => { assert.equal(loadGame(new MemoryStorage()).kind, "empty"); });

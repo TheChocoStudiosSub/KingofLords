@@ -1,34 +1,43 @@
-# KingofLords — Vertical Slice 0.1.0
+# KingofLords — Vertical Slice 0.2.0
 
-**Milestone:** City and economy loop  
-**Status:** First implementation pass. Engine rules are executable and covered by automated domain tests. Desktop packaging is configured but must pass Windows CI before the installer is considered verified.
+**Milestone:** City, economy, research and troop training.  
+**Status:** Core domain systems and UI are implemented. Automated tests and Windows packaging must pass CI; installation and performance still require a real 4 GB RAM Windows device.
 
 ## Included in this slice
 
-- Lightweight Canvas 2D city view with seven original building representations.
+- Lightweight Canvas 2D city view with seven original buildings.
 - Five resources: Food, Timber, Stone, Iron and Gold.
 - Timestamp-based production with capacity limits and fractional-production remainder.
-- One construction queue, with upgrade costs paid at start and duration/cost snapshots stored in the job.
-- Construction completion changes the building level only at its completion timestamp.
-- Chronological production settlement around construction completion.
-- Local save with schema version, validation and a previous-valid-save backup.
-- Offline catch-up on launch, capped to seven days per settlement; clock rollback does not advance simulation.
-- Tauri 2 Windows packaging configuration and a GitHub Actions installer workflow.
+- One construction queue with snapshotted cost and duration.
+- Five research nodes with level caps, Academy unlock requirements, production bonuses and military training-speed bonuses.
+- Four troop families: Infantry, Ranged, Cavalry and Siege.
+- One troop-training queue, batch capacity based on Barracks level, resource costs and completion settlement.
+- Construction, research and troop training settle chronologically in one offline simulation clock. Equal-time completions use a fixed priority: construction, research, training.
+- Schema v2 local save with validation and last-known-good backup.
+- Automatic migration from schema v1 to v2 while preserving existing city, resource and construction data.
+- Offline catch-up capped at seven days; device clock rollback does not advance the simulation.
+- Tauri 2 Windows NSIS packaging with an application icon and GitHub Actions workflow.
 
-## Current rules for testing
+## Gameplay rules in this build
 
-The starting kingdom has level-one Keep, Farmstead, Timber Yard, Stone Quarry, Iron Mine, Barracks and Academy. All building definitions, starting balances, capacities, production rates and upgrade costs live in `src/domain/definitions.ts` so balance changes have one source of truth.
+The initial city contains Keep, Farmstead, Timber Yard, Stone Quarry, Iron Mine, Barracks and Academy. Their levels and economy outputs are defined centrally in `src/domain/definitions.ts`.
 
-Production is calculated as whole resource units plus a fractional remainder. Each resource stops at its capacity. A building's new production rate starts at its actual construction completion timestamp, not when the player clicks Upgrade.
+Production bonuses are applied only after the corresponding research job completes. A running research or troop-training job keeps its original cost and duration snapshot. Military Doctrine affects only training batches started after the research is complete.
 
-Only one construction job may run in this milestone. The cost is deducted once when the job starts. A due job is settled idempotently and removed from the queue after the level change.
+Barracks level determines the maximum size of a single training batch (50 units per Barracks level). Troops are stored as compact integer counts, not one runtime object per soldier. A batch adds troops to the roster only after its timer completes.
+
+Construction, research and training have separate single-job queues. They may progress at the same time, but each queue accepts only one active job. Resource costs are paid once when the job starts.
+
+## Save compatibility
+
+Save schema v1 is migrated to v2 on load. Existing resources, building levels, player data, timestamps and active construction are kept; research levels and troop counts are initialized to zero and the new queues start empty. Saves are validated before writing. The last valid current save is copied to a backup before replacement. Unknown schema versions and invalid states are rejected rather than silently rewritten.
 
 ## Local development
 
 Requirements:
-- Node.js 22.12 or newer (the project uses Vite 7).
+- Node.js 22.12 or newer.
 - Rust stable and Microsoft C++ Build Tools for Windows desktop packaging.
-- Microsoft Edge WebView2 Runtime (preinstalled on supported modern Windows versions).
+- Microsoft Edge WebView2 Runtime.
 
 Commands:
 
@@ -41,16 +50,10 @@ npm run desktop:dev
 npm run desktop:build
 ```
 
-`npm run dev` runs the browser version locally. `npm run desktop:dev` opens the Tauri desktop shell. `npm run desktop:build` creates a Windows NSIS installer when run on a correctly provisioned Windows build machine.
-
-## Save behavior
-
-The browser/WebView save uses two local storage keys: current save and last known-good backup. Each save is validated before writing. The old valid current save is copied to the backup before the new current value is written. If the current value is corrupt, startup tries the backup. An unknown schema version is rejected rather than silently rewritten.
-
-The save directory is owned by the application runtime, not the installer. No updater exists in this milestone; later update work must preserve this storage boundary.
+`npm run dev` runs the browser version locally. `npm run desktop:dev` opens the Tauri desktop shell. `npm run desktop:build` creates the NSIS installer on a correctly provisioned Windows build machine.
 
 ## Verification boundary
 
-The Node test suite covers production math, fractional remainder, capacity, upgrade costs, one-queue behavior, completion ordering, exactly-once completion, clock rollback, offline catch-up cap, save validation and backup recovery.
+The automated suite covers production fractions and capacity, construction costs and settlement, research unlocks and production-effect timing, troop batch capacity and completion, simultaneous offline progression, clock rollback, catch-up limits, save validation, backup recovery and v1-to-v2 migration.
 
-A passing web build does not prove that the Tauri installer runs on the target laptop. The Windows GitHub Actions job must produce an installer artifact, and the packaged app still needs a cold-start/offline test on the actual 4 GB RAM Windows machine before this technology choice is marked approved.
+The CI Windows installer job requires `src-tauri/icons/icon.ico`; this file is now included and explicitly registered in the Tauri bundle config. A successful installer build still does not prove startup, offline operation, save persistence or memory use on the actual 4 GB RAM laptop. Those checks remain separate from CI compilation.

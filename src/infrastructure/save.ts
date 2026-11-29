@@ -1,118 +1,130 @@
-import { BUILDINGS } from "../domain/definitions.ts";
-import { BUILDING_IDS, RESOURCE_IDS, type GameState } from "../domain/model.ts";
+import { BUILDINGS, MAX_TROOP_STACK, RESEARCH } from "../domain/definitions.ts";
+import { BUILDING_IDS, RESOURCE_IDS, RESEARCH_IDS, TROOP_IDS, type GameState } from "../domain/model.ts";
 
 const CURRENT_KEY = "kingoflords.save.current";
 const BACKUP_KEY = "kingoflords.save.backup";
-
-export interface SaveStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-}
-
+export interface SaveStorage { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void; }
 export type LoadResult =
-  | { kind: "current"; state: GameState }
+  | { kind: "current"; state: GameState; migrated: boolean }
   | { kind: "backup"; state: GameState; message: string }
   | { kind: "empty" }
   | { kind: "invalid"; message: string };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null && !Array.isArray(value); }
+function isFiniteNonNegative(value: unknown): value is number { return typeof value === "number" && Number.isFinite(value) && value >= 0; }
+function isNonNegativeInteger(value: unknown): value is number { return Number.isSafeInteger(value) && (value as number) >= 0; }
+function hasOnlyResourceCosts(value: unknown): value is Partial<GameState["resources"]> {
+  if (!isRecord(value)) return false;
+  return Object.entries(value).every(([resource, amount]) => (RESOURCE_IDS as readonly string[]).includes(resource) && isNonNegativeInteger(amount));
 }
-function isFiniteNonNegative(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0;
-}
-function isNonNegativeInteger(value: unknown): value is number {
-  return Number.isSafeInteger(value) && (value as number) >= 0;
+function validateTimedJob(value: unknown, lastSimulatedAt: number): value is Record<string, unknown> {
+  return isRecord(value) && typeof value.id === "string" && isNonNegativeInteger(value.startedAt)
+    && isNonNegativeInteger(value.completesAt) && isNonNegativeInteger(value.durationMs)
+    && (value.durationMs as number) > 0 && value.completesAt === (value.startedAt as number) + (value.durationMs as number)
+    && (value.startedAt as number) <= lastSimulatedAt && hasOnlyResourceCosts(value.cost);
 }
 
 export function validateGameState(value: unknown): value is GameState {
-  if (!isRecord(value) || value.schemaVersion !== 1) return false;
+  if (!isRecord(value) || value.schemaVersion !== 2) return false;
   if (!isRecord(value.player) || typeof value.player.id !== "string" || typeof value.player.name !== "string") return false;
-  if (!isNonNegativeInteger(value.player.createdAt) || !isNonNegativeInteger(value.lastSimulatedAt)) return false;
-  if (!isNonNegativeInteger(value.lastSavedAt)) return false;
+  if (!isNonNegativeInteger(value.player.createdAt) || !isNonNegativeInteger(value.lastSimulatedAt) || !isNonNegativeInteger(value.lastSavedAt)) return false;
   if (!Array.isArray(value.buildings) || value.buildings.length !== BUILDING_IDS.length) return false;
   if (!isRecord(value.resources) || !isRecord(value.capacities) || !isRecord(value.productionRemainder)) return false;
 
   for (const resource of RESOURCE_IDS) {
-    if (!isNonNegativeInteger(value.resources[resource])) return false;
-    if (!isNonNegativeInteger(value.capacities[resource]) || value.capacities[resource] <= 0) return false;
-    if (!isFiniteNonNegative(value.productionRemainder[resource])) return false;
-    if (value.resources[resource] > value.capacities[resource] || value.productionRemainder[resource] >= 1) return false;
+    if (!isNonNegativeInteger(value.resources[resource]) || !isNonNegativeInteger(value.capacities[resource]) || value.capacities[resource] <= 0) return false;
+    if (!isFiniteNonNegative(value.productionRemainder[resource]) || value.resources[resource] > value.capacities[resource] || value.productionRemainder[resource] >= 1) return false;
   }
 
-  const ids = new Set<string>();
-  const seenDefinitions = new Set<string>();
+  const ids = new Set<string>(), seenDefinitions = new Set<string>();
   for (const item of value.buildings) {
-    if (!isRecord(item) || typeof item.id !== "string" || typeof item.definitionId !== "string") return false;
-    if (!(BUILDING_IDS as readonly string[]).includes(item.definitionId)) return false;
+    if (!isRecord(item) || typeof item.id !== "string" || typeof item.definitionId !== "string" || !(BUILDING_IDS as readonly string[]).includes(item.definitionId)) return false;
     const definition = BUILDINGS[item.definitionId as keyof typeof BUILDINGS];
-    if (!Number.isInteger(item.level) || (item.level as number) < 1 || (item.level as number) > definition.maxLevel) return false;
-    if (ids.has(item.id) || seenDefinitions.has(item.definitionId)) return false;
-    ids.add(item.id);
-    seenDefinitions.add(item.definitionId);
+    if (!Number.isInteger(item.level) || (item.level as number) < 1 || (item.level as number) > definition.maxLevel || ids.has(item.id) || seenDefinitions.has(item.definitionId)) return false;
+    ids.add(item.id); seenDefinitions.add(item.definitionId);
   }
   if (seenDefinitions.size !== BUILDING_IDS.length) return false;
+  const academy = value.buildings.find((item) => isRecord(item) && item.definitionId === "academy");
+  if (!isRecord(academy) || !isNonNegativeInteger(academy.level)) return false;
+
+  if (!isRecord(value.researchLevels) || !isRecord(value.troops)) return false;
+  for (const researchId of RESEARCH_IDS) {
+    const level = value.researchLevels[researchId];
+    if (!isNonNegativeInteger(level) || level > RESEARCH[researchId].maxLevel) return false;
+    if (level > 0 && academy.level < RESEARCH[researchId].requiredAcademyLevel) return false;
+  }
+  for (const troopId of TROOP_IDS) {
+    const count = value.troops[troopId];
+    if (!isNonNegativeInteger(count) || count > MAX_TROOP_STACK) return false;
+  }
 
   if (value.construction !== null) {
     const job = value.construction;
-    if (!isRecord(job) || typeof job.id !== "string" || typeof job.buildingId !== "string") return false;
-    if (!isNonNegativeInteger(job.targetLevel) || !isNonNegativeInteger(job.startedAt) || !isNonNegativeInteger(job.completesAt)) return false;
-    if (!isNonNegativeInteger(job.durationMs) || (job.durationMs as number) <= 0 || !isRecord(job.cost)) return false;
-    if (!ids.has(job.buildingId)) return false;
-    for (const [resource, amount] of Object.entries(job.cost)) {
-      if (!(RESOURCE_IDS as readonly string[]).includes(resource) || !isFiniteNonNegative(amount)) return false;
-    }
+    if (!validateTimedJob(job, value.lastSimulatedAt as number) || typeof job.buildingId !== "string" || !ids.has(job.buildingId)) return false;
+    if (!isNonNegativeInteger(job.targetLevel)) return false;
     const target = value.buildings.find((item) => isRecord(item) && item.id === job.buildingId);
     if (!target || !isRecord(target)) return false;
-    if ((job.startedAt as number) > (value.lastSimulatedAt as number) || job.targetLevel !== (target.level as number) + 1) return false;
-    const targetDefinition = BUILDINGS[target.definitionId as keyof typeof BUILDINGS];
-    if (!targetDefinition || (job.targetLevel as number) > targetDefinition.maxLevel) return false;
-    if ((job.completesAt as number) <= (job.startedAt as number) || (job.completesAt as number) - (job.startedAt as number) !== job.durationMs) return false;
+    const definition = BUILDINGS[target.definitionId as keyof typeof BUILDINGS];
+    if (!definition || job.targetLevel !== (target.level as number) + 1 || job.targetLevel > definition.maxLevel) return false;
+  }
+
+  if (value.researchJob !== null) {
+    const job = value.researchJob;
+    if (!validateTimedJob(job, value.lastSimulatedAt as number) || typeof job.researchId !== "string" || !(RESEARCH_IDS as readonly string[]).includes(job.researchId)) return false;
+    const researchId = job.researchId as keyof typeof RESEARCH;
+    if (!isNonNegativeInteger(job.targetLevel) || job.targetLevel !== (value.researchLevels[researchId] as number) + 1 || job.targetLevel > RESEARCH[researchId].maxLevel) return false;
+    if (academy.level < RESEARCH[researchId].requiredAcademyLevel) return false;
+  }
+
+  if (value.trainingJob !== null) {
+    const job = value.trainingJob;
+    if (!validateTimedJob(job, value.lastSimulatedAt as number) || typeof job.troopId !== "string" || !(TROOP_IDS as readonly string[]).includes(job.troopId)) return false;
+    if (!isNonNegativeInteger(job.quantity) || job.quantity < 1 || !isNonNegativeInteger(job.batchCapacitySnapshot) || job.quantity > job.batchCapacitySnapshot || job.batchCapacitySnapshot % 50 !== 0) return false;
+    const barracks = value.buildings.find((item) => isRecord(item) && item.definitionId === "barracks");
+    if (!isRecord(barracks) || job.batchCapacitySnapshot > (barracks.level as number) * 50) return false;
+    if ((value.troops[job.troopId] as number) + job.quantity > MAX_TROOP_STACK) return false;
   }
   return true;
 }
 
-function parseSave(serialized: string): GameState | null {
-  try {
-    const parsed: unknown = JSON.parse(serialized);
-    return validateGameState(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
+function migrateSave(value: unknown): { state: unknown; migrated: boolean } | null {
+  if (!isRecord(value)) return null;
+  if (value.schemaVersion === 2) return { state: value, migrated: false };
+  if (value.schemaVersion !== 1) return null;
+  return { migrated: true, state: { ...value, schemaVersion: 2, researchLevels: { agriculture: 0, forestry: 0, stonework: 0, metallurgy: 0, "military-doctrine": 0 }, researchJob: null, troops: { infantry: 0, ranged: 0, cavalry: 0, siege: 0 }, trainingJob: null } };
 }
-
+function parseSave(serialized: string): { state: GameState; migrated: boolean } | null {
+  try {
+    const parsed: unknown = JSON.parse(serialized), result = migrateSave(parsed);
+    if (!result || !validateGameState(result.state)) return null;
+    return { state: result.state, migrated: result.migrated };
+  } catch { return null; }
+}
 export function loadGame(storage: SaveStorage): LoadResult {
-  const current = storage.getItem(CURRENT_KEY);
-  const backup = storage.getItem(BACKUP_KEY);
+  const current = storage.getItem(CURRENT_KEY), backup = storage.getItem(BACKUP_KEY);
   if (current !== null) {
-    const state = parseSave(current);
-    if (state) return { kind: "current", state };
+    const result = parseSave(current);
+    if (result) {
+      if (result.migrated) { try { storage.setItem(CURRENT_KEY, JSON.stringify(result.state)); } catch { /* Keep migrated state in memory. */ } }
+      return { kind: "current", state: result.state, migrated: result.migrated };
+    }
   }
   if (backup !== null) {
-    const state = parseSave(backup);
-    if (state) {
-      try { storage.setItem(CURRENT_KEY, JSON.stringify(state)); } catch { /* Keep recovered state in memory. */ }
-      return { kind: "backup", state, message: "Simpanan utama rusak. Data dipulihkan dari salinan cadangan." };
+    const result = parseSave(backup);
+    if (result) {
+      try { storage.setItem(CURRENT_KEY, JSON.stringify(result.state)); } catch { /* Keep recovered state in memory. */ }
+      return { kind: "backup", state: result.state, message: "Simpanan utama rusak. Data dipulihkan dari salinan cadangan." };
     }
   }
   if (current === null && backup === null) return { kind: "empty" };
   return { kind: "invalid", message: "Simpanan tidak valid dan tidak ada cadangan yang bisa dipulihkan." };
 }
-
 export function saveGame(state: GameState, storage: SaveStorage, now = Date.now()): GameState {
   if (!validateGameState(state)) throw new Error("State game tidak lolos validasi. Simpanan lama dipertahankan.");
   if (!Number.isSafeInteger(now)) throw new Error("Waktu penyimpanan tidak valid.");
-  const nextState: GameState = { ...state, lastSavedAt: now };
-  const serialized = JSON.stringify(nextState);
-  const current = storage.getItem(CURRENT_KEY);
+  const nextState = { ...state, lastSavedAt: now }, serialized = JSON.stringify(nextState), current = storage.getItem(CURRENT_KEY);
   if (current !== null && parseSave(current) !== null) storage.setItem(BACKUP_KEY, current);
   storage.setItem(CURRENT_KEY, serialized);
   return nextState;
 }
-
-export function clearSaveForTests(storage: SaveStorage): void {
-  storage.removeItem(CURRENT_KEY);
-  storage.removeItem(BACKUP_KEY);
-}
+export function clearSaveForTests(storage: SaveStorage): void { storage.removeItem(CURRENT_KEY); storage.removeItem(BACKUP_KEY); }
 export const SAVE_KEYS = { current: CURRENT_KEY, backup: BACKUP_KEY } as const;

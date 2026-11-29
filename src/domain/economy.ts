@@ -3,8 +3,7 @@ import { RESOURCE_IDS, type GameState, type ResourceId } from "./model.ts";
 
 export function settleProduction(state: GameState, from: number, to: number): void {
   if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return;
-  const elapsedMs = to - from;
-  const rates = getProductionRates(state);
+  const elapsedMs = to - from, rates = getProductionRates(state);
   for (const resource of RESOURCE_IDS) {
     const current = state.resources[resource], capacity = state.capacities[resource];
     if (current >= capacity || rates[resource] <= 0) { state.productionRemainder[resource] = 0; continue; }
@@ -15,12 +14,8 @@ export function settleProduction(state: GameState, from: number, to: number): vo
     state.productionRemainder[resource] = nextAmount >= capacity ? 0 : Math.max(0, exactProduction - wholeProduction);
   }
 }
-
 export function resourceCanCover(resources: GameState["resources"], cost: Partial<Record<ResourceId, number>>): boolean {
-  return Object.entries(cost).every(([resource, amount]) => {
-    const id = resource as ResourceId;
-    return Number.isFinite(amount) && (amount ?? 0) >= 0 && resources[id] >= (amount ?? 0);
-  });
+  return Object.entries(cost).every(([resource, amount]) => Number.isFinite(amount) && (amount ?? 0) >= 0 && resources[resource as ResourceId] >= (amount ?? 0));
 }
 export function spendResources(resources: GameState["resources"], cost: Partial<Record<ResourceId, number>>): GameState["resources"] {
   const next = { ...resources };

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "KingofLords",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "bond.thechocostudios.kingoflords",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -25,6 +25,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
     "category": "Game",
     "shortDescription": "Offline kingdom strategy game",
     "longDescription": "A lightweight offline kingdom strategy game by The Choco Studios."
