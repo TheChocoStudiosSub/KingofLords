@@ -14,6 +14,7 @@
 ## Design documentation
 
 - [Lords Mobile Systems Audit](docs/LORDS_MOBILE_SYSTEM_AUDIT.md) — detailed inventory of reference mechanics, KingofLords adaptations, offline/AI replacements, priority roadmap, risks, and acceptance criteria.
+- [Lords Mobile Deep Systems Audit](docs/LORDS_MOBILE_DEEP_SYSTEMS_AUDIT.md) — deeper mechanical reference, building-by-building behavior, queues/timers, troops/formations, heroes, familiars, equipment, world map, events, guild systems, offline simulation, save/update safety, edge cases, and regression tests.
 
 ## Development rules
 
