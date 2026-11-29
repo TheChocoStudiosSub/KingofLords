@@ -2796,7 +2796,7 @@ Sources are grouped by confidence. Search excerpts and page snapshots were revie
 
 This section records smaller features that are easy to omit during a broad genre audit, but which have real consequences for progression, data integrity, UX and balance.
 
-## 54. Bag / inventory taxonomy and item lifecycle
+## 58. Bag / inventory taxonomy and item lifecycle
 
 ### Reference behavior
 
@@ -2881,7 +2881,7 @@ For each currency:
 
 KingofLords should use a small set of currencies. Avoid reproducing premium currencies or monetized currencies in the offline test build. An offline arena seal or council mark should exist only if it has a meaningful source and a meaningful shop/sink.
 
-## 55. Resource packs, speed-up items, and consumable stacking
+## 59. Resource packs, speed-up items, and consumable stacking
 
 The distinction between a live resource and a resource pack is important:
 - A resource pack is an inventory item.
@@ -2917,7 +2917,7 @@ Do not let a generic speed-up accidentally affect every timer type.
 - If a bulk reward partly exceeds storage, the game must state whether it rejects the whole action, accepts partial value, or converts overflow.
 - Use confirmation is necessary for rare/unique items, but ordinary low-value consumables should not require repetitive confirmation dialogs.
 
-## 56. Mail, reports, notifications, and archive retention
+## 60. Mail, reports, notifications, and archive retention
 
 ### Reference behavior
 
@@ -2966,7 +2966,7 @@ Important:
 
 The exact counts above are KingofLords implementation proposals, not Lords Mobile's current limits.
 
-## 57. Castle overview, City statistics, skins, and fortification
+## 61. Castle overview, City statistics, skins, and fortification
 
 ### Official Castle behavior
 
@@ -3013,7 +3013,7 @@ This supports a cosmetic system where the player can keep a favourite appearance
 - If a skin bonus requires application, the UI must say so explicitly.
 - No Lords Mobile castle art or named skins should be copied.
 
-## 58. Relocation, kingdom migration, and map identity
+## 62. Relocation, kingdom migration, and map identity
 
 ### Reference behavior
 
@@ -3059,7 +3059,7 @@ Do not implement real kingdom migration for offline v0.1. If later needed:
 
 For offline testing, this entire feature is P3 unless region choice is central to the campaign.
 
-## 59. Castle power and city statistics aggregation
+## 63. Castle power and city statistics aggregation
 
 A detailed strategy game needs a predictable pipeline for calculating bonuses from:
 - buildings;
@@ -3133,7 +3133,7 @@ During development, add a hidden/QA stat inspector that shows:
 
 This one tool will save a large amount of time when tuning hundreds of bonuses.
 
-## 60. Additional quality-of-life details
+## 64. Additional quality-of-life details
 
 Small features that make the reference game's dense interface manageable:
 - resource counters show capacity as well as amount;
@@ -3162,7 +3162,7 @@ Small features that make the reference game's dense interface manageable:
 
 # PART XVII — CURRENT LIVE FEATURES AND VERSION DRIFT
 
-## 61. Current official store snapshot
+## 65. Current official store snapshot
 
 The Google Play listing available at the audit date describes:
 - four troop types;
@@ -3193,7 +3193,7 @@ Special event modes can override the main game's casualty rules. A battle engine
 
 Do not hard-code one casualty policy across the whole game.
 
-## 62. Current version audit cautions
+## 66. Current version audit cautions
 
 - Official listing is current for broad features but not detailed formulas.
 - Official help centre gives reliable rules for specific support topics, but does not document every internal calculation.
