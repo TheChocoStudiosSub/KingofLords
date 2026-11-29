@@ -4068,17 +4068,17 @@ The offline version should not fake four actual human guilds. Use named AI facti
 
 ## 83. Kingdom Reckoning: modern event adds delayed world merge
 
-### Current official store snapshot
+### Version-history evidence
 
-The current Google Play listing describes Kingdom Reckoning as:
+Version-history notes describe Kingdom Reckoning as:
 - a 1-vs-1 Kingdom Clash mode;
-- quests earn event points;
-- winning Kingdom gets Gem Lodes;
+- quests/objectives earn event points;
+- winning Kingdom receives Gem Lodes;
 - defeated Kingdom merges into the winner 72 hours after the battle ends.
 
-Another official-facing App Store description says some kingdoms enter the mode during Kingdom Clash and earn points through occupying Wonders, killing rival soldiers, destroying traps, gathering resources and hunting monsters. It notes special Wonder occupation rules and event information.
+The published event description lists objectives including occupying Wonders, killing rival soldiers, destroying rival traps, gathering resources and hunting monsters. Some Wonder occupation rules differ during this mode.
 
-Sources: [Google Play — Lords Mobile What's New](https://play.google.com/store/apps/details?id=com.igg.android.lordsmobile), [Apple App Store — Lords Mobile](https://apps.apple.com/us/app/lords-mobile-kingdom-wars/id1071976327).
+Sources: [Apple App Store — Lords Mobile version history](https://apps.apple.com/us/app/lords-mobile-kingdom-wars/id1071976327), [AppDashboard version history mirror](https://appdashboard.app/app/com.igg.android.lordsonline_tw). The detailed current conditions must be confirmed in the event's in-game information panel; do not attribute this version-specific evidence to the Google Play page's broad feature description.
 
 ### System implications
 
