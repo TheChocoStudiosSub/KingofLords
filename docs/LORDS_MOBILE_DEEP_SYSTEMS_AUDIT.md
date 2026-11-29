@@ -4344,3 +4344,377 @@ The second pass identifies mechanics that materially change architecture: rally 
 These are added as explicit KingofLords data contracts and regression cases. The numbers and content from Lords Mobile remain references only. KingofLords will use original names, rules, assets, balances and progression.
 
 **No playable code has been tested yet.** This document is a deeper specification, not a bug-free certification. Implementation should begin only after the selected rules are converted into stable data definitions and executable tests.
+
+
+---
+
+# PART XXIII — THIRD-PASS SYSTEM SEPARATION AND EVENT OPERATIONS
+
+## 89. Hero Colosseum and Army Colosseum are different products inside the same building
+
+### Hero Colosseum (community-documented)
+
+The traditional Colosseum uses a five-Hero lineup:
+- offence formation is used when the player challenges an opponent;
+- defence formation is used when another player attacks the player's lineup;
+- battles resolve automatically after deploy;
+- opponent ranking determines rank movement;
+- seasonal/weekly Constellation bonuses can affect certain Hero lineups;
+- historical community documentation describes a limited daily entry count and periodic Gem rewards based on rank;
+- battle reports preserve recent match history.
+
+Source: [Lords Mobile Wiki — Colosseum](https://lordsmobile.fandom.com/wiki/Colosseum).
+
+### Army Colosseum (official update description, October 2025)
+
+The official 2.177 update note introduced Army Colosseum:
+- unlocks at Castle level 11 in the Colosseum building;
+- armies fight other players' armies;
+- each season has different Constellations;
+- Constellations restrict deployable troop types, troop ratios and Army Lineups;
+- players do not suffer actual troop losses in these battles;
+- seasonal rank determines tier placement;
+- rewards include Glorious Silver/Gold Insignias and a dedicated shop.
+
+Sources: [Apple App Store — Lords Mobile, version 2.179 notes](https://apps.apple.com/ca/app/lords-mobile-kingdom-wars/id1071976327?platform=ipad), [Steam Community / official update note 2.177](https://store.steampowered.com/oldnews/?appgroupname=Lords+Mobile&appids=1041320&feed=steam_community_announcements&l=danish).
+
+### Why the two modes must not be merged
+
+| Dimension | Hero Colosseum | Army Colosseum |
+|---|---|---|
+| Main roster | Up to five Heroes | Troop army |
+| Formation | Hero positioning/lineup | Army formation and ratios |
+| Stats | Hero level/grade/skills | Troop, research, commander and army modifiers |
+| Match result | Hero team battle | Army battle |
+| Casualties | No permanent city army loss expected from this hero minigame | Official update explicitly says no real troop losses |
+| Season rules | Constellation/hero effects | Constellation restricts troop types, ratios and lineups |
+| Reward track | Rank-based rewards | Seasonal tier + special insignia/shop |
+
+### KingofLords design
+
+Create separate modes:
+- **Hero Arena:** five-hero tactical battle; separate attack and defence lineups.
+- **War College:** army-vs-army tactical test; formation, troop ratio and commander rules.
+- **War College seasons:** optional rotating constraints such as no Siege, Cavalry cap, or limited formation types.
+- **No-loss policy:** War College is a simulation mode; it cannot remove troops from the city.
+- **Rewards:** award training marks, cosmetics or tactical tokens, not real troop units that would inflate the army economy.
+
+### Important UI separation
+
+The Colosseum building may contain two tabs, but mode names, lineups, reports, rankings and reward tracks must be distinct. Never reuse the same stored lineup object for Hero Arena and War College.
+
+### Edge cases
+
+- A season ends while a battle is in progress.
+- A Constellation rule changes while a saved lineup is open.
+- The selected troop ratio no longer satisfies the next season's rule.
+- A hero lineup is loaded into an army mode.
+- A War College result accidentally reduces actual troops.
+- A Hero Arena result accidentally increases troop Might.
+- Rank rewards are claimed twice.
+- Old reports reference a season modifier that no longer exists.
+
+## 90. Guild Fest: the board, the attempts and the guild score are separate state
+
+### Community-documented operation
+
+Guild Fest is described as a multi-day guild event based on quests:
+- a quest board has both personal/solo tasks and guild tasks;
+- hundreds of quest definitions can exist;
+- quest value, duration and availability vary by Gauntlet;
+- the event has multiple Gauntlet levels;
+- the player's Castle level and the guild's member requirements control eligibility;
+- accepted quests have deadlines;
+- expired, abandoned or cancelled accepted quests consume an attempt;
+- R4/R5 members can remove unclaimed quests without spending an attempt;
+- replacement quests arrive after a refresh delay;
+- members' points combine into guild score and reward tiers;
+- points earned for one guild do not automatically follow a player who changes guild during the event;
+- ranking and Gauntlet promotion depend on both reward-tier progress and guild placement.
+
+Sources: [Lords Mobile Wiki — Guild Fest](https://lordsmobile.fandom.com/wiki/Guild_Fest), [Guild Fest Quest](https://lordsmobile.fandom.com/wiki/Guild_Fest_Quest), [Lords Atlas — Guild Quests](https://lordsmobile.win/en/guides/guild-quests).
+
+The exact slot count, points, Gauntlet attempts and reward thresholds have changed across versions. The rules below are structural, not a promise of current numerical parity.
+
+### Quest board data model
+
+\`GuildEventBoard\`:
+- eventId;
+- guildIdAtStart;
+- gauntletId;
+- boardGeneration;
+- soloQuestSlots;
+- guildQuestSlots;
+- activeQuestIds;
+- replacementQueue;
+- nextRefreshAt;
+- eventStartAt;
+- eventEndAt.
+
+\`GuildQuestAttempt\`:
+- attemptId;
+- playerId;
+- eventId;
+- guildIdAtAccept;
+- questId;
+- acceptedAt;
+- deadlineAt;
+- state;
+- objectiveProgress;
+- pointsOnCompletion;
+- failureReason;
+- resultClaimId.
+
+### Quest attempt state machine
+
+Available → Accepted → InProgress → Completed → Settled.
+
+Alternative terminal states:
+- Expired;
+- Abandoned;
+- RemovedBeforeClaim;
+- InvalidatedByEvent.
+
+Rules:
+- Removing an unclaimed board entry is not the same as abandoning an accepted quest.
+- Abandoning after acceptance consumes an attempt if that is the selected rule.
+- Expiry after deadline must be handled once, not every frame.
+- Guild role permissions apply to board moderation, not to player quest progress.
+- A quest accepted under Guild A remains attributed to its event/guild snapshot even if player changes membership.
+- Reward claim state is separate from event points.
+
+### KingofLords Council Festival
+
+Replace player guild tasks with a Royal Council event:
+- the player accepts personal tasks;
+- AI council members receive task assignments;
+- the council shares a combined score;
+- individual contribution is visible;
+- abandoned tasks consume a declared attempt only after acceptance;
+- an unclaimed task can be rerolled by the council steward with a cooldown;
+- completed tasks remain in event history;
+- promotion is based on both score threshold and AI league position.
+
+### Edge cases
+
+- quest expires at the same timestamp as the action completes;
+- board refresh occurs while player is viewing it;
+- player accepts a task from a guild then changes guild;
+- player abandons a task after partial progress;
+- R4/R5 removes a task while another player is about to accept it;
+- two board replacements target the same slot;
+- points are settled but reward tier UI fails to refresh;
+- guild score updates before member contribution details;
+- event ends while an AI helper task is active;
+- a quest is disabled in a content update after being accepted.
+
+## 91. Monster Hunt is an energy, lineup, target-reservation and reward loop
+
+### Community-described operation
+
+The Monster Hunting reference describes:
+- one active hunting party per player;
+- a hunt requires energy;
+- energy cost depends on monster level and can be reduced by research;
+- energy regenerates over time and can be restored from inventory items;
+- a party can contain one to five Heroes;
+- the Monster Manual indicates monster type and recommended Hero type;
+- damage can increase for consecutive hunts against the same monster;
+- an optional multi-hit damage multiplier can spend more energy in one action;
+- multi-hit does not receive the consecutive-hunt increase;
+- if the monster is killed by someone else before the player's hunting party reaches it, energy may be lost and a system message is sent;
+- a normal monster kill can produce individual rewards and a guild gift.
+
+Source: [Lords Mobile Wiki — Monster Hunting](https://lordsmobile.fandom.com/wiki/Monster_Hunting).
+
+### Critical loop design
+
+Monster Hunt includes at least four independent pieces:
+1. energy regeneration and spending;
+2. target identity and availability;
+3. hero lineup and monster resistance;
+4. consecutive hunt / multi-hit bonus rule.
+
+It should not be reduced to a generic "spend stamina, roll loot" button.
+
+### KingofLords adaptation
+
+- Keep a dedicated Hunt Energy pool.
+- Show monster family, armour/resistance, weakness, reward preview and danger.
+- One player-controlled hunt party is active at a time in the first test build.
+- Consecutive hunt bonus applies only to the same monster species/chain according to an explicit rule.
+- The chain resets after a different monster, a declared timeout or a defeat, depending on game design.
+- Multi-hit is a deliberate energy multiplier with an upfront reward/damage preview.
+- Offline single-player must not destroy energy because a hypothetical AI killed the target during an unseen time interval; instead, reserve the target or provide a clear cancellation/refund rule.
+- Use deterministic reward table and result ID.
+- Guild Gift behavior is replaced by a Council reward when a monster milestone is reached.
+
+### Monster Hunt edge cases
+
+- player clicks hunt twice;
+- no energy remains after a cost modifier is recalculated;
+- another AI kills a target after target selection;
+- target despawns during a saved hunt;
+- chain bonus is incorrectly applied to another species;
+- multi-hit receives the single-hit streak bonus;
+- multi-hit consumes energy but the target had insufficient HP;
+- reward is issued on both kill and result-screen reopen;
+- the same Hero is assigned to two concurrent hunts;
+- Hero equipment changes between target preview and hunt launch;
+- a monster-specific resistance is ignored by one damage type;
+- an energy refill pushes energy above its cap.
+
+## 92. Training speed, training capacity, and queue size are different variables
+
+### Community formula snapshot
+
+Community training documentation expresses training time as:
+\`Real Training Time = Original Time / (1 + Training Speed Bonus / 100)\`.
+
+It lists training speed contributions from several distinct sources, such as building, equipment, Familiar, Hero, technology, talent, title and other effects. The list is a snapshot and should not be treated as current exact balance.
+
+The same documentation distinguishes training capacity from speed. Barracks and some Familiar effects can contribute to training capacity, while other bonuses affect duration.
+
+Source: [Lords Mobile Wiki — Training](https://lordsmobile.fandom.com/wiki/Training), [Lords Atlas — Training Budget](https://lordsmobile.win/en/tools/training).
+
+### KingofLords training model
+
+Represent three different constraints:
+- **Training speed:** how quickly the selected batch completes.
+- **Batch capacity:** maximum number of units per training order.
+- **Queue slots:** number of independent orders that can run/queue at the same time.
+
+A fourth concept may be required:
+- **Training throughput:** units completed per hour under current capacity and speed.
+
+### Why the distinction matters
+
+A bonus that increases training speed must not increase the maximum batch size. A Barracks upgrade that increases capacity must not also shorten duration unless a separate effect says so. A second training queue is not the same as doubled batch capacity.
+
+### Training order schema
+
+- orderId;
+- barracksId;
+- troopType;
+- tier;
+- quantity;
+- baseDuration;
+- speedSnapshot;
+- computedDuration;
+- capacitySnapshot;
+- costSnapshot;
+- startedAt;
+- completesAt;
+- status;
+- queueIndex;
+- rulesetVersion.
+
+### KingofLords edge cases
+
+- batch exactly equals capacity;
+- batch exceeds capacity by one;
+- speed modifier changes after training starts;
+- batch is cancelled after partial elapsed time;
+- Barracks count changes while jobs are active;
+- multiple Barracks share one queue or have independent queues (must be explicit);
+- a troop tier unlocks while a prior-tier batch is running;
+- training completes after a content patch changes unit costs;
+- the final second of two training orders completes together;
+- a speed-up consumes exactly the remaining duration;
+- output troops exceed army storage/ownership limits;
+- training speed stacks exceed a reasonable cap.
+
+## 93. Casualty policy matrix must be indexed by mode, location and capacity
+
+### Community reference shows multiple outcomes
+
+The reference system does not use one global casualty percentage. Historical community descriptions differentiate:
+- defending the home Turf;
+- defending a resource tile or camp;
+- reinforcing a guildmate;
+- attacking outside the Turf;
+- Skirmish/tutorial battles;
+- Darknest rallies;
+- Wonder battles;
+- special events such as Army Colosseum and Guild Expedition.
+
+Examples in older sources:
+- a defender or gathering/occupying force may route all eligible wounded troops to Infirmary if it has capacity;
+- an attacking field army may have a lower share sent to Infirmary, with the rest dead if not protected by another recovery system;
+- Infirmary full status changes the result;
+- Sanctuary can rescue a portion of overflow troops in some contexts;
+- Darknest has a special safe-return rule;
+- Army Colosseum officially says real troops are not lost;
+- Guild Expedition: Desert Storm says wounded troops are healed and wall/traps restored when leaving that event battleground.
+
+Sources: [Lords Mobile Wiki — Infirmary](https://lordsmobile.fandom.com/wiki/Infirmary), [The Importance of Infirmary — LordsMobile.org](https://lordsmobile.org/the-importance-of-infirmary-basic-guides/), [IGG Darknests Guide](https://lordsmobile.igg.com/project/game_tool/index.php?action=play_content&cate=5), [Official store listing](https://play.google.com/store/apps/details?id=com.igg.android.lordsmobile).
+
+The exact percentages are old, community-documented and context-sensitive. Do not copy them into KingofLords without fresh in-client verification.
+
+### KingofLords casualty policy data
+
+Each battle mode defines:
+- woundedRate or a deterministic casualty allocation function;
+- permanentLossRate;
+- protectedRate;
+- infirmaryPriority;
+- sanctuaryPriority;
+- whether reinforcements are treated separately;
+- whether defeated units are recovered;
+- healing multiplier;
+- trap/wall repair behavior;
+- re-entry policy;
+- reward handling;
+- rulesetVersion.
+
+### Suggested KingofLords mode matrix
+
+| Mode | Permanent troop loss | Recovery | Reason |
+|---|---|---|---|
+| Tutorial / hero campaign | None | Automatic reset | Teach combat without punishing experimentation |
+| Drill / War College | None | No real troops deployed | Test formations |
+| Monster hunt | None or small declared risk | Infirmary / return | PvE progression |
+| Resource gathering ambush | Mode-configurable | Infirmary first | Strategic risk |
+| Field attack against AI | Moderate, clearly previewed | Infirmary then loss | Meaningful war decision |
+| Home defence | Infirmary first within capacity | Sanctuary if designed | Defensive preparation value |
+| Ancient Stronghold rally | Reduced PvE losses | Majority return | Encourages rally experimentation |
+| Frontier Campaign | Event-specific | Event multiplier / restore | Separate campaign ruleset |
+| Arena | None for hero roster or troops | No persistent casualties | Competitive simulation |
+| Siege / fortress | Higher risk, previewed | Mode-specific | High-stakes objective |
+
+### Mandatory pre-battle warning
+
+Before committing troops, show:
+- available troops;
+- troops deployed;
+- troops protected;
+- expected wounded capacity;
+- expected worst-case permanent loss;
+- healing resources/time;
+- special mode rules;
+- whether the player can recall or cancel.
+
+Do not hide casualty behavior until after the battle report.
+
+---
+
+# PART XXIV — SOURCE REGISTER ADDITIONS
+
+97. [Lords Mobile Wiki — Colosseum](https://lordsmobile.fandom.com/wiki/Colosseum) — Hero Colosseum rank/entry, defence and offence formation, Constellation and report context.
+98. [Apple App Store — Lords Mobile, version 2.179 notes](https://apps.apple.com/ca/app/lords-mobile-kingdom-wars/id1071976327?platform=ipad) — Army Colosseum description and related event optimizations.
+99. [Steam Community — Lords Mobile 2.177 Update Note](https://store.steampowered.com/oldnews/?appgroupname=Lords+Mobile&appids=1041320&feed=steam_community_announcements&l=danish) — Army Colosseum unlock, seasonal Constellation restrictions, no real troop losses and insignia rewards (20 October 2025).
+100. [Lords Mobile Wiki — Guild Fest](https://lordsmobile.fandom.com/wiki/Guild_Fest) — quest board, Gauntlets, event eligibility, reward tiers and guild promotion/demotion.
+101. [Lords Mobile Wiki — Guild Fest Quest](https://lordsmobile.fandom.com/wiki/Guild_Fest_Quest) — quest attempts, board replacement and time-limit behavior.
+102. [Lords Atlas — Guild Quests](https://lordsmobile.win/en/guides/guild-quests) — recent community rule summary; eligibility, attempts, promotion and reward context.
+103. [Lords Mobile Wiki — Monster Hunting](https://lordsmobile.fandom.com/wiki/Monster_Hunting) — hunt energy, hero lineup, target race, streak bonus, multi-hit and guild gifts.
+104. [Lords Mobile Wiki — Training](https://lordsmobile.fandom.com/wiki/Training) — training speed and capacity are separate; formula and modifier categories.
+105. [Lords Atlas — Training Budget](https://lordsmobile.win/en/tools/training) — modern third-party training calculator; base costs snapshot checked 10 November 2026.
+106. [The Importance of Infirmary — LordsMobile.org](https://lordsmobile.org/the-importance-of-infirmary-basic-guides/) — historical casualty context by battle location and mode.
+
+---
+
+## Third-pass conclusion
+
+This pass separates two arena systems, makes Guild Fest attempt/board state explicit, adds the Monster Hunt streak and target-availability loop, distinguishes training speed from batch capacity, and formalizes the casualty rules as a mode × location × capacity policy table.
+
+The reference game contains many special-case rules. KingofLords should not encode these through scattered conditionals. Each mode must carry its own ruleset version, casualty policy, stat context, resource costs and reward policy.
