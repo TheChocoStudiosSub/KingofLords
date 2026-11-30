@@ -94,7 +94,7 @@ function validateRival(value: unknown, gameTime: number): value is RivalKingdom 
     if (!isNonNegativeInteger(job.quantity) || job.quantity < 1
       || !isNonNegativeInteger(job.batchCapacitySnapshot) || job.quantity > job.batchCapacitySnapshot
       || job.batchCapacitySnapshot % 50 !== 0 || job.batchCapacitySnapshot > (barracks.level as number) * 50
-      || (value.troops[job.troopId] as number) + job.quantity > MAX_TROOP_STACK) return false;
+      || (value.troops[job.troopId as keyof TroopCounts] as number) + job.quantity > MAX_TROOP_STACK) return false;
   }
 
   if (!Array.isArray(value.activityLog) || value.activityLog.length > 12) return false;
@@ -193,7 +193,7 @@ export function validateGameState(value: unknown): value is GameState {
     if (!isNonNegativeInteger(job.quantity) || job.quantity < 1 || !isNonNegativeInteger(job.batchCapacitySnapshot) || job.quantity > job.batchCapacitySnapshot || job.batchCapacitySnapshot % 50 !== 0) return false;
     const barracks = value.buildings.find(item => isRecord(item) && item.definitionId === "barracks");
     if (!isRecord(barracks) || job.batchCapacitySnapshot > (barracks.level as number) * 50) return false;
-    if ((value.troops[job.troopId] as number) + job.quantity > MAX_TROOP_STACK) return false;
+    if ((value.troops[job.troopId as keyof TroopCounts] as number) + job.quantity > MAX_TROOP_STACK) return false;
   }
 
   if (!isNonNegativeInteger(value.battleSequence) || !Array.isArray(value.battleReports) || value.battleReports.length > MAX_BATTLE_REPORTS) return false;
