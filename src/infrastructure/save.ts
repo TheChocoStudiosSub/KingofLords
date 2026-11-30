@@ -1,5 +1,6 @@
 import { BUILDINGS, MAX_BATTLE_REPORTS, MAX_BATTLE_ROUNDS, MAX_TROOP_STACK, RESEARCH } from "../domain/definitions.ts";
-import { BUILDING_IDS, RESOURCE_IDS, RESEARCH_IDS, TROOP_IDS, type BattleReport, type GameState, type TroopCounts } from "../domain/model.ts";
+import { BUILDING_IDS, RESOURCE_IDS, RESEARCH_IDS, TROOP_IDS, type BattleReport, type GameState, type RivalKingdom, type TroopCounts } from "../domain/model.ts";
+import { createInitialRivals, RIVAL_IDS } from "../domain/rivalSeeds.ts";
 
 const CURRENT_KEY = "kingoflords.save.current";
 const BACKUP_KEY = "kingoflords.save.backup";
@@ -26,6 +27,83 @@ function validateTimedJob(value: unknown, lastSimulatedAt: number): value is Rec
 function validateTroopCounts(value: unknown): value is TroopCounts {
   if (!isRecord(value)) return false;
   return TROOP_IDS.every(id => isNonNegativeInteger(value[id]) && value[id] <= MAX_TROOP_STACK);
+}
+function validateRival(value: unknown, gameTime: number): value is RivalKingdom {
+  if (!isRecord(value) || typeof value.id !== "string" || !RIVAL_IDS.includes(value.id)) return false;
+  if (typeof value.name !== "string" || value.name.length < 1 || value.name.length > 40
+    || typeof value.ruler !== "string" || value.ruler.length < 1 || value.ruler.length > 60
+    || typeof value.motto !== "string" || value.motto.length > 120) return false;
+  if (!["balanced", "warlord", "scholar", "sentinel"].includes(String(value.archetype))) return false;
+  if (!isNonNegativeInteger(value.seed) || value.seed > 0xffff_ffff
+    || !isNonNegativeInteger(value.decisionSequence)
+    || !isNonNegativeInteger(value.lastSimulatedAt) || value.lastSimulatedAt !== gameTime
+    || !isNonNegativeInteger(value.nextThinkAt) || value.nextThinkAt < gameTime) return false;
+  if (!isRecord(value.resources) || !isRecord(value.capacities) || !isRecord(value.productionRemainder)) return false;
+  for (const resource of RESOURCE_IDS) {
+    if (!isNonNegativeInteger(value.resources[resource]) || !isNonNegativeInteger(value.capacities[resource])
+      || value.capacities[resource] <= 0 || value.resources[resource] > value.capacities[resource]) return false;
+    if (!isFiniteNonNegative(value.productionRemainder[resource]) || value.productionRemainder[resource] >= 1) return false;
+  }
+
+  if (!Array.isArray(value.buildings) || value.buildings.length !== BUILDING_IDS.length) return false;
+  const buildingIds = new Set<string>(), definitions = new Set<string>();
+  for (const item of value.buildings) {
+    if (!isRecord(item) || typeof item.id !== "string" || typeof item.definitionId !== "string"
+      || !(BUILDING_IDS as readonly string[]).includes(item.definitionId)) return false;
+    const definition = BUILDINGS[item.definitionId as keyof typeof BUILDINGS];
+    if (!isNonNegativeInteger(item.level) || item.level < 1 || item.level > definition.maxLevel
+      || buildingIds.has(item.id) || definitions.has(item.definitionId)) return false;
+    buildingIds.add(item.id);
+    definitions.add(item.definitionId);
+  }
+  if (definitions.size !== BUILDING_IDS.length) return false;
+  const academy = value.buildings.find(item => isRecord(item) && item.definitionId === "academy");
+  const barracks = value.buildings.find(item => isRecord(item) && item.definitionId === "barracks");
+  if (!isRecord(academy) || !isNonNegativeInteger(academy.level) || !isRecord(barracks) || !isNonNegativeInteger(barracks.level)) return false;
+
+  if (!isRecord(value.researchLevels) || !validateTroopCounts(value.troops) || !validateTroopCounts(value.woundedTroops)) return false;
+  for (const researchId of RESEARCH_IDS) {
+    const level = value.researchLevels[researchId];
+    if (!isNonNegativeInteger(level) || level > RESEARCH[researchId].maxLevel) return false;
+    if (level > 0 && academy.level < RESEARCH[researchId].requiredAcademyLevel) return false;
+  }
+
+  if (value.construction !== null) {
+    const job = value.construction;
+    if (!validateTimedJob(job, gameTime) || typeof job.buildingId !== "string"
+      || !buildingIds.has(job.buildingId) || !isNonNegativeInteger(job.targetLevel)) return false;
+    const target = value.buildings.find(item => isRecord(item) && item.id === job.buildingId);
+    if (!isRecord(target)) return false;
+    const definition = BUILDINGS[target.definitionId as keyof typeof BUILDINGS];
+    if (job.targetLevel !== (target.level as number) + 1 || job.targetLevel > definition.maxLevel) return false;
+  }
+  if (value.researchJob !== null) {
+    const job = value.researchJob;
+    if (!validateTimedJob(job, gameTime) || typeof job.researchId !== "string"
+      || !(RESEARCH_IDS as readonly string[]).includes(job.researchId)) return false;
+    const researchId = job.researchId as keyof typeof RESEARCH;
+    if (!isNonNegativeInteger(job.targetLevel)
+      || job.targetLevel !== (value.researchLevels[researchId] as number) + 1
+      || job.targetLevel > RESEARCH[researchId].maxLevel
+      || academy.level < RESEARCH[researchId].requiredAcademyLevel) return false;
+  }
+  if (value.trainingJob !== null) {
+    const job = value.trainingJob;
+    if (!validateTimedJob(job, gameTime) || typeof job.troopId !== "string"
+      || !(TROOP_IDS as readonly string[]).includes(job.troopId)) return false;
+    if (!isNonNegativeInteger(job.quantity) || job.quantity < 1
+      || !isNonNegativeInteger(job.batchCapacitySnapshot) || job.quantity > job.batchCapacitySnapshot
+      || job.batchCapacitySnapshot % 50 !== 0 || job.batchCapacitySnapshot > (barracks.level as number) * 50
+      || (value.troops[job.troopId] as number) + job.quantity > MAX_TROOP_STACK) return false;
+  }
+
+  if (!Array.isArray(value.activityLog) || value.activityLog.length > 12) return false;
+  for (const activity of value.activityLog) {
+    if (!isRecord(activity) || !isNonNegativeInteger(activity.occurredAt) || activity.occurredAt > gameTime
+      || !["economy", "research", "military", "planning"].includes(String(activity.category))
+      || typeof activity.text !== "string" || activity.text.length < 1 || activity.text.length > 240) return false;
+  }
+  return true;
 }
 function validateBattleSide(value: unknown, mode: "drill" | "field"): boolean {
   if (!isRecord(value)) return false;
@@ -59,7 +137,7 @@ function validateBattleReport(value: unknown): value is BattleReport {
 }
 
 export function validateGameState(value: unknown): value is GameState {
-  if (!isRecord(value) || value.schemaVersion !== 3) return false;
+  if (!isRecord(value) || value.schemaVersion !== 4) return false;
   if (!isRecord(value.player) || typeof value.player.id !== "string" || typeof value.player.name !== "string") return false;
   if (!isNonNegativeInteger(value.player.createdAt) || !isNonNegativeInteger(value.lastSimulatedAt) || !isNonNegativeInteger(value.lastSavedAt)) return false;
   if (!Array.isArray(value.buildings) || value.buildings.length !== BUILDING_IDS.length) return false;
@@ -119,6 +197,13 @@ export function validateGameState(value: unknown): value is GameState {
   }
 
   if (!isNonNegativeInteger(value.battleSequence) || !Array.isArray(value.battleReports) || value.battleReports.length > MAX_BATTLE_REPORTS) return false;
+  if (!Array.isArray(value.rivals) || value.rivals.length !== RIVAL_IDS.length) return false;
+  const rivalIds = new Set<string>();
+  for (const rival of value.rivals) {
+    if (!validateRival(rival, value.lastSimulatedAt as number) || rivalIds.has(rival.id)) return false;
+    rivalIds.add(rival.id);
+  }
+  if (RIVAL_IDS.some(id => !rivalIds.has(id))) return false;
   const reportIds = new Set<string>();
   for (const report of value.battleReports) {
     if (!validateBattleReport(report) || reportIds.has(report.id)) return false;
@@ -147,7 +232,16 @@ function migrateSave(value: unknown): { state: unknown; migrated: boolean } | nu
     };
     migrated = true;
   }
-  if (state.schemaVersion !== 3) return null;
+  if (state.schemaVersion === 3) {
+    if (!isNonNegativeInteger(state.lastSimulatedAt)) return null;
+    state = {
+      ...state,
+      schemaVersion: 4,
+      rivals: createInitialRivals(state.lastSimulatedAt),
+    };
+    migrated = true;
+  }
+  if (state.schemaVersion !== 4) return null;
   return { state, migrated };
 }
 function parseSave(serialized: string): { state: GameState; migrated: boolean } | null {

@@ -1,4 +1,5 @@
 import type { BuildingDefinition, BuildingId, GameState, ResourceAmounts, ResourceId, ResearchDefinition, ResearchId, TroopDefinition, TroopId } from "./model.ts";
+import { createInitialRivals } from "./rivalSeeds.ts";
 
 export const MAX_OFFLINE_MS = 7 * 24 * 60 * 60 * 1000;
 export const HOUR_MS = 60 * 60 * 1000;
@@ -49,10 +50,10 @@ const zeroTroops = () => ({ infantry: 0, ranged: 0, cavalry: 0, siege: 0 });
 export function createNewGame(now = Date.now()): GameState {
   const buildings = Object.values(BUILDINGS).map((definition) => ({ id: `building-${definition.id}`, definitionId: definition.id, level: definition.initialLevel }));
   return {
-    schemaVersion: 3, player: { id: "player-local-001", name: "Penguasa Ardent", createdAt: now },
+    schemaVersion: 4, player: { id: "player-local-001", name: "Penguasa Ardent", createdAt: now },
     resources: { ...startingResources }, capacities: { ...startingCapacities }, productionRemainder: zeroRemainder(),
     buildings, construction: null, researchLevels: zeroResearch(), researchJob: null, troops: zeroTroops(), woundedTroops: zeroTroops(), trainingJob: null,
-    battleSequence: 0, battleReports: [], lastSimulatedAt: now, lastSavedAt: now,
+    battleSequence: 0, battleReports: [], rivals: createInitialRivals(now), lastSimulatedAt: now, lastSavedAt: now,
   };
 }
 export function findBuilding(state: GameState, buildingId: string) { return state.buildings.find((building) => building.id === buildingId); }

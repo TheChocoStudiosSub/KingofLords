@@ -722,6 +722,16 @@ Event definitions are data:
 
 AI uses the same core rules where practical. Any difficulty bonus is explicit. AI cannot use one troop stack in two places or finish jobs before time without a declared modifier.
 
+### 16.5 Persistent offline rival kingdoms
+
+The first single-player world slice stores four persistent rivals: Veyra (balanced), Kharvoss (military), Elyndra (research), and Frostmere (defensive). Each rival owns independent resource balances, capacities, production remainders, seven building instances, research levels, troop and wounded counts, construction/research/training queues, a seeded random state, a decision sequence, and a bounded activity log.
+
+Rival decisions use the project's own costs, production rates, queue durations, research unlocks, troop training limits, and resource caps. A rival may plan without committing an action. Profiles change action priorities and target army composition; a deterministic per-rival random stream varies the decision delay. The implementation must not grant hidden free resources, instant completions, or duplicate troop stacks.
+
+Rivals advance inside the same offline timestamp simulation and seven-day catch-up cap as the player. Their decisions are local and rule-based, not networked users or remote language-model agents. Their activity logs are bounded to prevent unbounded save growth.
+
+The first slice is economic and military preparation only. It does not yet implement player-facing raids, rival-vs-player battle dispatch, diplomacy, alliances, territory ownership, map movement, persistent rival casualties, or an autonomous war campaign. These systems must be added with explicit combat, march, casualty, and world-state transactions rather than simulated by decorative activity text.
+
 ---
 
 ## 17. Save, migration and updater

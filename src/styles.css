@@ -234,3 +234,34 @@ button { font: inherit; }
 
 .report-formation { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:-3px 0 9px; color:#cbb783; font-size:8px; }
 .report-formation small { color:#788476; font-size:7px; letter-spacing:.7px; }
+
+
+/* Persistent rival realms */
+.panel-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.panel-tab { padding: 0 2px; font-size: 8px; letter-spacing: .7px; }
+.rival-world-section { padding-bottom: 18px; }
+.rival-world-note { margin: -3px 0 13px; padding: 9px 10px; color: #aab39f; border: 1px solid rgba(218,192,132,.12); border-radius: 7px; background: rgba(9,16,12,.22); font-size: 8px; line-height: 1.55; }
+.rival-grid { display: flex; flex-direction: column; gap: 10px; }
+.rival-card { padding: 13px; border: 1px solid rgba(218,192,132,.15); border-radius: 9px; background: linear-gradient(145deg,rgba(11,19,14,.55),rgba(24,34,27,.58)); }
+.rival-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 9px; }
+.rival-card-head h3 { margin: 4px 0 2px; color: #eee5d1; font: 19px Georgia,serif; }
+.rival-card-head p { margin: 0; color: #929d8f; font-size: 8px; }
+.rival-keep { min-width: 48px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px; border: 1px solid rgba(218,190,126,.2); border-radius: 6px; background: rgba(199,161,83,.06); }
+.rival-keep small { color: #a18d61; font-size: 7px; letter-spacing: 1px; }
+.rival-keep strong { color: #e7d39f; font-size: 11px; }
+.rival-motto { margin: 9px 0; color: #9da896; font: italic 10px Georgia,serif; line-height: 1.45; }
+.rival-stat-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+.rival-stat-grid > div { display: flex; flex-direction: column; gap: 3px; padding: 7px 6px; border: 1px solid rgba(218,192,132,.09); border-radius: 5px; background: rgba(8,14,10,.23); }
+.rival-stat-grid small { color: #8d9888; font-size: 6px; letter-spacing: .6px; }
+.rival-stat-grid strong { color: #e3d3ac; font-size: 11px; }
+.rival-resource-row { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; margin: 8px 0; }
+.rival-resource-row > span { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border: 1px solid rgba(218,192,132,.08); border-radius: 4px; background: rgba(8,14,10,.2); }
+.rival-resource-row i { color: var(--resource-color); font-size: 10px; font-style: normal; }
+.rival-resource-row b { color: #cbd3c2; font-size: 8px; }
+.rival-queues { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-top: 1px solid rgba(218,192,132,.09); border-bottom: 1px solid rgba(218,192,132,.09); }
+.rival-queues span { color: #9aa595; font-size: 8px; line-height: 1.4; }
+.rival-activity-head { display: flex; justify-content: space-between; gap: 6px; margin: 9px 0 5px; }
+.rival-activity-head small { color: #a28e60; font-size: 7px; white-space: nowrap; }
+.rival-activity-list { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.rival-activity-list li { display: grid; grid-template-columns: 33px minmax(0,1fr); gap: 6px; color: #b7c0ae; font-size: 8px; line-height: 1.45; }
+.rival-activity-list time { color: #8f805b; font-size: 7px; }

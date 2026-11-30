@@ -1,4 +1,4 @@
-# KingofLords — Vertical Slice 0.3.0
+# KingofLords — Vertical Slice 0.4.0
 
 **Milestone:** City, economy, research, troop training and deterministic army combat.  
 **Status:** Core domain rules and UI are implemented. CI must pass the test/typecheck/frontend build and Windows installer; game startup and performance still require a real 4 GB RAM Windows device.
@@ -18,7 +18,9 @@
 - Field Skirmish, which settles survivors, wounded reserve and permanent losses against explicit reserve capacity.
 - Persisted battle reports with the original battle seed and input summaries; the latest 25 reports are retained.
 - Construction, research and troop training settle chronologically in one offline simulation clock.
-- Schema v3 local save with validation, last-known-good backup and migration from schema v1 or v2.
+- Schema v4 local save with validation, last-known-good backup and migration from schema v1, v2 or v3.
+- Four persistent rival kingdoms with distinct strategic profiles, independent economy/building/research/training queues, deterministic decision schedules and bounded activity histories.
+- Offline rival simulation integrated into the same seven-day catch-up window as the player economy.
 - Offline catch-up capped at seven days; device clock rollback does not advance the simulation.
 - Tauri 2 Windows NSIS packaging with an application icon and GitHub Actions workflow.
 
@@ -47,7 +49,7 @@ Construction, research, training and battle are not one global job queue. Battle
 
 ## Save compatibility
 
-Save schema v1 migrates to v3 by adding research, training, wounded and battle fields. Save schema v2 migrates to v3 while preserving completed research, ready troops and active jobs. Before a migrated save replaces the current value, the raw pre-migration content is copied into the backup slot.
+Save schema v1 and v2 migrate through the existing v3 shape, then to v4. Save schema v3 receives four seeded rival realms at the save timestamp. Existing city, resources, research, ready/wounded troops, active jobs and battle reports are preserved. Before a migrated save replaces the current value, the raw pre-migration content is copied into the backup slot.
 
 Battle reports and battle sequence are stored in the save. Current and backup saves are validated before use; unknown schema versions and invalid states are rejected rather than silently rewritten.
 
@@ -73,6 +75,6 @@ npm run desktop:build
 
 ## Verification boundary
 
-The automated suite covers production, capacity, construction, research, training, offline settlement, save validation/migration, deterministic battle replay, formation definitions, drill non-loss behavior, field casualty conservation, wounded capacity overflow and battle report persistence.
+The automated suite covers production, capacity, construction, research, training, offline settlement, save validation/migration, deterministic battle replay, formation definitions, drill non-loss behavior, field casualty conservation, wounded capacity overflow, battle report persistence, rival decision determinism, rival resource bounds, independent queues and bounded AI activity logs.
 
 A successful frontend build and installer compilation do not prove startup, offline operation, save persistence or memory use on the actual 4 GB RAM laptop. Those checks remain separate from CI compilation.

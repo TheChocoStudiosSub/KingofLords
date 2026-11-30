@@ -4,12 +4,13 @@ import { settleProduction } from "./economy.ts";
 import { completeResearch } from "./research.ts";
 import { completeTraining } from "./troops.ts";
 import type { AdvanceResult, GameState } from "./model.ts";
+import { advanceRivals } from "./rivals.ts";
 
 export function advanceTime(input: GameState, requestedNow = Date.now()): AdvanceResult {
   const state = structuredClone(input);
   const lastSimulatedAt = state.lastSimulatedAt;
   if (!Number.isSafeInteger(requestedNow) || requestedNow < lastSimulatedAt) {
-    return { state, completedBuildingNames: [], completedResearchNames: [], completedTrainingNames: [], offlineMs: 0, clockRollback: true, catchupCapped: false };
+    return { state, completedBuildingNames: [], completedResearchNames: [], completedTrainingNames: [], offlineMs: 0, clockRollback: true, catchupCapped: false, rivalDecisions: 0 };
   }
 
   const elapsedMs = requestedNow - lastSimulatedAt;
@@ -42,6 +43,7 @@ export function advanceTime(input: GameState, requestedNow = Date.now()): Advanc
   }
 
   settleProduction(state, cursor, requestedNow);
+  const rivalDecisions = advanceRivals(state.rivals, simulationStart, requestedNow);
   state.lastSimulatedAt = requestedNow;
-  return { state, completedBuildingNames, completedResearchNames, completedTrainingNames, offlineMs: elapsedMs, clockRollback: false, catchupCapped };
+  return { state, completedBuildingNames, completedResearchNames, completedTrainingNames, offlineMs: elapsedMs, clockRollback: false, catchupCapped, rivalDecisions };
 }

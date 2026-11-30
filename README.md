@@ -17,7 +17,8 @@
 - [System Interaction Map](docs/SYSTEM_INTERACTION_MAP.md) — system ownership boundaries, dependency graph, domain events, transaction boundaries, cross-system flows, and failure scenarios.
 - [KingofLords Canonical Rulebook](docs/KINGOFLORDS_CANONICAL_RULEBOOK.md) — implementation contracts for state, economy, timers, battles, troops, Heroes, AI, saves, updates, performance, and definition of done.
 - [Research Evidence Ledger](docs/RESEARCH_EVIDENCE_LEDGER.md) — source-confidence policy, version/date corrections, source clusters, and open verification requirements.
-- [Vertical Slice 0.3.0](docs/VERTICAL_SLICE_IMPLEMENTATION.md) — current city, economy, research, training and deterministic battle implementation, save compatibility, and verification boundary.
+- [Vertical Slice 0.4.0](docs/VERTICAL_SLICE_IMPLEMENTATION.md) — city, economy, research, training, deterministic battle, four persistent AI rival realms, schema v4 migration, and verification boundary.
+- [Rival AI Rules 0.1](docs/RIVAL_AI_RULES.md) — rival profiles, decision cadence, independent economies and queues, deterministic offline simulation, fairness rules, and deferred world conflict.
 - [Battle Rules 0.1](docs/BATTLE_RULES.md) — original unit stats, counter cycle, formation modifiers, deterministic damage formula and mode-specific casualty settlement.
 - [Lords Mobile Systems Audit](docs/LORDS_MOBILE_SYSTEM_AUDIT.md) — initial inventory of reference mechanics, adaptations, roadmap, risks, and acceptance criteria.
 - [Lords Mobile Deep Systems Audit](docs/LORDS_MOBILE_DEEP_SYSTEMS_AUDIT.md) — detailed mechanical reverse-design audit with building behavior, queues/timers, battles, Heroes, Familiars, equipment, events, edge cases, current feature notes, and regression tests.
@@ -46,7 +47,7 @@ The source ledger distinguishes official descriptions, historical IGG guides, co
 
 ## Current implementation
 
-**Vertical Slice 0.3.0** includes a Canvas 2D city, seven buildings, five resources, construction upgrades, five research nodes, four troop families, one research queue, one training queue, three formations, deterministic combat, Safe Drill, Field Skirmish, casualty settlement, reports and v1/v2-to-v3 save migration. The automated suite contains 32 regression tests.
+**Vertical Slice 0.4.0** adds four persistent single-player AI rival kingdoms to the 0.3.0 city/economy/research/army/battle systems. Each rival owns independent resources, buildings, research, troops, construction/research/training queues, deterministic decision timing, and a bounded activity history. Save schema v4 migrates v1/v2/v3 saves without discarding existing player progress or battle reports. The rival AI is rule-based and offline; multiplayer, raids, diplomacy, territory control and rival-vs-player battles are not part of this slice.
 
 - App source: `src/`
 - Domain rules: `src/domain/`
@@ -56,4 +57,4 @@ The source ledger distinguishes official descriptions, historical IGG guides, co
 - Tauri desktop shell: `src-tauri/`
 - Windows build workflow: `.github/workflows/desktop-build.yml`
 
-Windows packaging previously failed because the Windows icon file was missing. An original KingofLords icon is now included and registered in the bundle configuration; the updated installer workflow must verify the corrected packaging. The packaged app still needs a cold-start/offline/save test and memory measurement on the actual 4 GB RAM Windows machine before the provisional Tauri stack is approved.
+Windows packaging previously failed because the Windows icon file was missing. An original KingofLords icon is now included and registered in the bundle configuration; the updated installer workflow must verify the corrected packaging. The packaged app still needs a cold-start/offline/save test and memory measurement on the actual 4 GB RAM Windows machine. CI build success alone does not prove runtime behavior or hardware performance.

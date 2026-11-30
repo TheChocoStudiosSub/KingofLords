@@ -7,7 +7,7 @@ import { getResearchQuote, beginResearch } from "./domain/research.ts";
 import { getTrainingQuote, beginTraining } from "./domain/troops.ts";
 import { FORMATIONS, PRACTICE_DEFENDER, resolveBattle } from "./domain/battle.ts";
 import { advanceTime } from "./domain/simulation.ts";
-import { RESEARCH_IDS, TROOP_IDS, type BattleMode, type FormationId, type GameState, type ResearchId, type ResourceId, type TroopCounts, type TroopId } from "./domain/model.ts";
+import { RESEARCH_IDS, TROOP_IDS, type BattleMode, type FormationId, type GameState, type ResearchId, type ResourceId, type RivalKingdom, type TroopCounts, type TroopId } from "./domain/model.ts";
 import { loadGame, saveGame, type SaveStorage } from "./infrastructure/save.ts";
 import { CityRenderer } from "./render/cityRenderer.ts";
 
@@ -37,6 +37,7 @@ const elements = {
   researchView: document.querySelector<HTMLElement>("#research-view"),
   armyView: document.querySelector<HTMLElement>("#army-view"),
   battleView: document.querySelector<HTMLElement>("#battle-view"),
+  rivalsView: document.querySelector<HTMLElement>("#rivals-view"),
 };
 for (const [name, element] of Object.entries(elements)) if (!element) throw new Error(`Elemen UI hilang: ${name}`);
 
@@ -57,7 +58,7 @@ const storageResult = acquireStorage(), storage = storageResult.storage, now = D
 const loaded = loadGame(storage);
 let state: GameState;
 let selectedBuildingId = "building-keep";
-let activeTab: "city" | "research" | "army" | "battle" = "city";
+let activeTab: "city" | "research" | "army" | "battle" | "world" = "city";
 let selectedFormation: FormationId = "balanced-line";
 let battleMode: BattleMode = "drill";
 let selectedTroopId: TroopId = "infantry";
@@ -265,11 +266,65 @@ function renderBattle(): void {
       ${reportMarkup}
     </section>`;
 }
+const RIVAL_ARCHETYPE_LABELS: Record<RivalKingdom["archetype"], string> = {
+  balanced: "Seimbang",
+  warlord: "Militeris",
+  scholar: "Cendekiawan",
+  sentinel: "Defensif",
+};
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character] ?? character);
+}
+function renderRivals(): void {
+  const cards = state.rivals.map((rival) => {
+    const keepLevel = rival.buildings.find((building) => building.definitionId === "keep")?.level ?? 1;
+    const army = sumTroops(rival.troops);
+    const wounded = sumTroops(rival.woundedTroops);
+    const activeQueues = [
+      rival.construction ? `Konstruksi: ${BUILDINGS[rival.buildings.find(item => item.id === rival.construction!.buildingId)!.definitionId].name} Lv. ${rival.construction.targetLevel}` : "Konstruksi kosong",
+      rival.researchJob ? `Riset: ${RESEARCH[rival.researchJob.researchId].name}` : "Riset kosong",
+      rival.trainingJob ? `Latihan: ${rival.trainingJob.quantity} ${TROOPS[rival.trainingJob.troopId].name}` : "Latihan kosong",
+    ];
+    const resources = (["food", "timber", "stone", "iron", "gold"] as const).map((id) =>
+      `<span style="--resource-color:${RESOURCE_META[id].color}"><i>${RESOURCE_META[id].symbol}</i><b>${formatResourceAmount(rival.resources[id])}</b></span>`,
+    ).join("");
+    const activity = rival.activityLog.slice(-4).reverse().map((entry) =>
+      `<li><time>${new Date(entry.occurredAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</time><span>${escapeHtml(entry.text)}</span></li>`,
+    ).join("");
+    return `
+      <article class="rival-card">
+        <div class="rival-card-head">
+          <div><span class="section-label">${RIVAL_ARCHETYPE_LABELS[rival.archetype]} · KERAJAAN AI</span><h3>${escapeHtml(rival.name)}</h3><p>${escapeHtml(rival.ruler)}</p></div>
+          <div class="rival-keep"><small>KEEP</small><strong>LV. ${keepLevel}</strong></div>
+        </div>
+        <p class="rival-motto">“${escapeHtml(rival.motto)}”</p>
+        <div class="rival-stat-grid">
+          <div><small>ARMY READY</small><strong>${formatResourceAmount(army)}</strong></div>
+          <div><small>WOUNDED</small><strong>${formatResourceAmount(wounded)}</strong></div>
+          <div><small>KEPUTUSAN</small><strong>${formatResourceAmount(rival.decisionSequence)}</strong></div>
+        </div>
+        <div class="rival-resource-row">${resources}</div>
+        <div class="rival-queues">${activeQueues.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div>
+        <div class="rival-activity-head"><span class="section-label">AKTIVITAS TERAKHIR</span><small>BERIKUTNYA ± ${formatDuration(Math.max(0, rival.nextThinkAt - Date.now()))}</small></div>
+        <ol class="rival-activity-list">${activity || "<li><span>Belum ada aktivitas tercatat.</span></li>"}</ol>
+      </article>`;
+  }).join("");
+  elements.rivalsView!.innerHTML = `
+    <section class="selection-card feature-section rival-world-section">
+      <div class="section-label">WORLD INTELLIGENCE · OFFLINE SIMULATION</div>
+      <div class="feature-heading"><div><h2>Kerajaan Tetangga</h2><p>Empat penguasa AI membangun kota, mengembangkan riset, dan merekrut pasukan dengan ekonomi serta antrean mereka sendiri.</p></div><span class="feature-badge">SINGLE PLAYER</span></div>
+      <div class="rival-world-note">Setiap penguasa punya doktrin, prioritas, dan jeda keputusan yang berbeda. Dunia tetap berkembang saat permainan ditinggalkan, mengikuti batas simulasi offline yang sama.</div>
+      <div class="rival-grid">${cards}</div>
+    </section>`;
+}
 function renderTabs(): void {
   elements.cityView!.hidden = activeTab !== "city";
   elements.researchView!.hidden = activeTab !== "research";
   elements.armyView!.hidden = activeTab !== "army";
   elements.battleView!.hidden = activeTab !== "battle";
+  elements.rivalsView!.hidden = activeTab !== "world";
   for (const button of elements.panelTabs!.querySelectorAll<HTMLButtonElement>("[data-tab]")) {
     const active = button.dataset.tab === activeTab;
     button.classList.toggle("active", active);
@@ -286,6 +341,7 @@ function render(): void {
   renderResearch();
   renderArmy();
   renderBattle();
+  renderRivals();
   elements.lastSaved!.textContent = state.lastSavedAt > 0
     ? `Save ${new Date(state.lastSavedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`
     : "Belum disimpan";
@@ -316,8 +372,8 @@ function tick(): void {
 elements.panelTabs!.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
   const button = event.target.closest<HTMLButtonElement>("[data-tab]");
-  if (!button || !["city", "research", "army", "battle"].includes(button.dataset.tab ?? "")) return;
-  activeTab = button.dataset.tab as "city" | "research" | "army" | "battle";
+  if (!button || !["city", "research", "army", "battle", "world"].includes(button.dataset.tab ?? "")) return;
+  activeTab = button.dataset.tab as "city" | "research" | "army" | "battle" | "world";
   render();
 });
 elements.upgradeButton!.addEventListener("click", () => {

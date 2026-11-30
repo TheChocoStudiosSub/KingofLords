@@ -12,27 +12,28 @@ class MemoryStorage implements SaveStorage {
 }
 const BASE_TIME = 1_800_000_000_000;
 
-test("a valid v3 save can be written and loaded", () => {
+test("a valid v4 save can be written and loaded", () => {
   const storage = new MemoryStorage(), state = createNewGame(BASE_TIME), saved = saveGame(state, storage, BASE_TIME + 1), loaded = loadGame(storage);
   assert.equal(saved.lastSavedAt, BASE_TIME + 1); assert.equal(loaded.kind, "current");
   if (loaded.kind === "current") {
     assert.equal(loaded.state.player.id, "player-local-001");
     assert.equal(loaded.state.resources.timber, 950);
-    assert.equal(loaded.state.schemaVersion, 3);
+    assert.equal(loaded.state.schemaVersion, 4);
   }
 });
 
-test("v1 saves migrate to v3 without losing city, resources or active construction", () => {
+test("v1 saves migrate to v4 without losing city, resources or active construction", () => {
   const storage = new MemoryStorage(), state = createNewGame(BASE_TIME);
   state.construction = { id: "old-job", buildingId: "building-farmstead", targetLevel: 2, startedAt: BASE_TIME, completesAt: BASE_TIME + 18_000, durationMs: 18_000, cost: { timber: 110, stone: 40 } };
   const legacy: Record<string, unknown> = JSON.parse(JSON.stringify(state));
   legacy.schemaVersion = 1;
+  delete legacy.rivals;
   for (const key of ["researchLevels", "researchJob", "troops", "trainingJob", "woundedTroops", "battleSequence", "battleReports"]) delete legacy[key];
   storage.setItem(SAVE_KEYS.current, JSON.stringify(legacy));
   const loaded = loadGame(storage);
   assert.equal(loaded.kind, "current");
   if (loaded.kind === "current") {
-    assert.equal(loaded.migrated, true); assert.equal(loaded.state.schemaVersion, 3);
+    assert.equal(loaded.migrated, true); assert.equal(loaded.state.schemaVersion, 4);
     assert.equal(loaded.state.resources.food, 720); assert.equal(loaded.state.construction?.id, "old-job");
     assert.equal(loaded.state.researchLevels.agriculture, 0); assert.equal(loaded.state.troops.infantry, 0);
     assert.equal(loaded.state.battleSequence, 0); assert.equal(loaded.state.battleReports.length, 0);
@@ -43,17 +44,18 @@ test("v1 saves migrate to v3 without losing city, resources or active constructi
   assert.equal(persisted.schemaVersion, 3); assert.equal(originalBackup.schemaVersion, 1);
 });
 
-test("v2 saves preserve completed research and trained troops when migrated to v3", () => {
+test("v2 saves preserve completed research and trained troops when migrated to v4", () => {
   const storage = new MemoryStorage(), state = createNewGame(BASE_TIME);
   state.researchLevels.agriculture = 2; state.troops.infantry = 17; state.troops.ranged = 8;
   const legacy: Record<string, unknown> = JSON.parse(JSON.stringify(state));
   legacy.schemaVersion = 2;
+  delete legacy.rivals;
   delete legacy.woundedTroops; delete legacy.battleSequence; delete legacy.battleReports;
   storage.setItem(SAVE_KEYS.current, JSON.stringify(legacy));
   const loaded = loadGame(storage);
   assert.equal(loaded.kind, "current");
   if (loaded.kind === "current") {
-    assert.equal(loaded.migrated, true); assert.equal(loaded.state.schemaVersion, 3);
+    assert.equal(loaded.migrated, true); assert.equal(loaded.state.schemaVersion, 4);
     assert.equal(loaded.state.researchLevels.agriculture, 2);
     assert.equal(loaded.state.troops.infantry, 17); assert.equal(loaded.state.troops.ranged, 8);
     assert.equal(loaded.state.woundedTroops.infantry, 0);
@@ -99,3 +101,24 @@ test("save rejects research levels that are locked by the current Academy level"
 });
 
 test("an empty storage is reported as a new game", () => { assert.equal(loadGame(new MemoryStorage()).kind, "empty"); });
+
+test("v3 saves migrate to v4 and receive independent rival kingdoms", () => {
+  const storage = new MemoryStorage(), state = createNewGame(BASE_TIME);
+  state.troops.infantry = 23;
+  const legacy: Record<string, unknown> = JSON.parse(JSON.stringify(state));
+  legacy.schemaVersion = 3;
+  delete legacy.rivals;
+  storage.setItem(SAVE_KEYS.current, JSON.stringify(legacy));
+  const loaded = loadGame(storage);
+  assert.equal(loaded.kind, "current");
+  if (loaded.kind === "current") {
+    assert.equal(loaded.migrated, true);
+    assert.equal(loaded.state.schemaVersion, 4);
+    assert.equal(loaded.state.troops.infantry, 23);
+    assert.equal(loaded.state.rivals.length, 4);
+    assert.deepEqual(loaded.state.rivals.map(rival => rival.id), ["veyra", "kharvoss", "elyndra", "frostmere"]);
+    assert.ok(loaded.state.rivals.every(rival => rival.lastSimulatedAt === BASE_TIME));
+  }
+  const backup = JSON.parse(storage.getItem(SAVE_KEYS.backup) ?? "null");
+  assert.equal(backup.schemaVersion, 3);
+});

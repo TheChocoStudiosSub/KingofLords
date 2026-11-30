@@ -59,7 +59,7 @@ The same formation definition contains its display name, description, slot/rank 
 
 Formation exposure controls how attractive a group is as a target. Slot ranks are display metadata for this first aggregate engine; the first renderer does not animate individual positions yet.
 
-The local AI opponent currently uses **Defensive Phalanx** and the following fixed scouting snapshot: 28 Infantry, 17 Ranged, 12 Cavalry, and 3 Siege. This is a practice garrison, not a claim that every AI kingdom has identical troops.
+The Battle tab uses a **practice garrison** with Defensive Phalanx and a fixed scouting snapshot: 28 Infantry, 17 Ranged, 12 Cavalry, and 3 Siege. It is only a training target. Four persistent rival kingdoms now exist in the World tab with independent armies and economies, but their garrisons are not yet connected to battle dispatch or casualty persistence. See `docs/RIVAL_AI_RULES.md`.
 
 ## 5. Mode-specific casualty settlement
 
@@ -79,7 +79,7 @@ The local AI opponent currently uses **Defensive Phalanx** and the following fix
 - Wounded reserve capacity is currently 50,000 per troop type. If that capacity is full, additional wound candidates are converted to permanent losses.
 - Wounded units are not deployable. Recovery/healing is deferred until the Infirmary milestone.
 
-The enemy is a local disposable AI snapshot; player casualties and reports are persisted, but enemy losses are not stored as a campaign world state yet.
+The practice defender remains a disposable snapshot. Persistent rival kingdom rosters are stored separately; they are not changed by practice battles. Rival-vs-player battle settlement, enemy casualties, raids and territory changes are deferred.
 
 ## 6. Reports and persistence
 

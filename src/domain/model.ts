@@ -13,6 +13,8 @@ export type ResearchLevels = Record<ResearchId, number>;
 export type FormationId = "balanced-line" | "defensive-phalanx" | "breakthrough-wedge";
 export type BattleMode = "drill" | "field";
 export type BattleWinner = "attacker" | "defender" | "draw";
+export type RivalArchetype = "balanced" | "warlord" | "scholar" | "sentinel";
+export type RivalActivityCategory = "economy" | "research" | "military" | "planning";
 
 export interface BuildingInstance { id: string; definitionId: BuildingId; level: number; }
 export interface ConstructionJob {
@@ -51,8 +53,36 @@ export interface BattleReport {
   timeline: string[];
 }
 
+export interface RivalActivity {
+  occurredAt: number;
+  category: RivalActivityCategory;
+  text: string;
+}
+export interface RivalKingdom {
+  id: string;
+  name: string;
+  ruler: string;
+  motto: string;
+  archetype: RivalArchetype;
+  seed: number;
+  decisionSequence: number;
+  lastSimulatedAt: number;
+  nextThinkAt: number;
+  resources: ResourceAmounts;
+  capacities: ResourceAmounts;
+  productionRemainder: Record<ResourceId, number>;
+  buildings: BuildingInstance[];
+  construction: ConstructionJob | null;
+  researchLevels: ResearchLevels;
+  researchJob: ResearchJob | null;
+  troops: TroopCounts;
+  woundedTroops: TroopCounts;
+  trainingJob: TrainingJob | null;
+  activityLog: RivalActivity[];
+}
+
 export interface GameState {
-  schemaVersion: 3;
+  schemaVersion: 4;
   player: { id: string; name: string; createdAt: number };
   resources: ResourceAmounts;
   capacities: ResourceAmounts;
@@ -66,6 +96,7 @@ export interface GameState {
   trainingJob: TrainingJob | null;
   battleSequence: number;
   battleReports: BattleReport[];
+  rivals: RivalKingdom[];
   lastSimulatedAt: number;
   lastSavedAt: number;
 }
@@ -95,4 +126,5 @@ export type BattleResult = { ok: true; state: GameState; report: BattleReport } 
 export interface AdvanceResult {
   state: GameState; completedBuildingNames: string[]; completedResearchNames: string[];
   completedTrainingNames: string[]; offlineMs: number; clockRollback: boolean; catchupCapped: boolean;
+  rivalDecisions: number;
 }
