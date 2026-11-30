@@ -41,7 +41,7 @@ test("v1 saves migrate to v4 without losing city, resources or active constructi
   }
   const persisted = JSON.parse(storage.getItem(SAVE_KEYS.current) ?? "null");
   const originalBackup = JSON.parse(storage.getItem(SAVE_KEYS.backup) ?? "null");
-  assert.equal(persisted.schemaVersion, 3); assert.equal(originalBackup.schemaVersion, 1);
+  assert.equal(persisted.schemaVersion, 4); assert.equal(originalBackup.schemaVersion, 1);
 });
 
 test("v2 saves preserve completed research and trained troops when migrated to v4", () => {
